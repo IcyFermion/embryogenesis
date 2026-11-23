@@ -290,11 +290,53 @@ python -m unittest terminal_pareto.test_cross_species_terminal
 
 The *C. briggsae* 3D caveat belongs in captions, not plot titles: traditional
 embryo-tracking techniques have limitations, particularly for z-axis
-measurements. Keep this wording provisional pending experimental collaborator
-input; do not frame it as an unverified axial scale. Stage alignment and RNA
-measurement provenance remain unresolved. Endpoint displays compare relative
-front shapes and proximity; raw costs and reference cohorts remain explicit.
-Protein/RNA panels differ, and tracking embryos share molecular data.
+measurements. Stage alignment and RNA measurement provenance remain
+unresolved. Endpoint displays compare relative front shapes and proximity; raw
+costs and reference cohorts remain explicit. Protein/RNA panels differ, and
+tracking embryos share molecular data.
+
+**Open: the *C. briggsae* z axis is in the wrong units (found 2026-11-23).**
+The 2026-09-30 wording above (do not call it an unverified axial scale) predates
+this finding.
+
+- **What is wrong.** `data_loader.load_briggsae_tracking` returns raw
+  coordinates (z as a slice index, x and y in pixels) and `spatial_matrix`
+  takes Euclidean distances on them, so one z slice counts as one pixel. The
+  run records it as a limitation ("CB relative axial calibration remains
+  unverified in existing 3D"). z carries about 1% of the squared
+  terminal-edge displacement, against about 27% in *C. elegans*, so the "3D"
+  travel of Figure 7 is close to an XY projection.
+- ***C. elegans* is not affected.** The diSPIM tracks share one 0.1625 µm grid
+  in x, y and z. Per-axis frame-to-frame jitter is 0.14-0.21 µm, and
+  terminal-edge displacement is about the same in z as in y.
+- **The scale is unknown for the AF16 embryos.** `data/c_briggsae/yiming/metadata.csv`
+  gives 0.44 µm per slice for all eight embryos and no xy pixel size. The six
+  she-1 embryos (2024) fit 0.44 µm with a round cross-section (pixel 0.08-0.11
+  µm, nuclei spanning 36-44 µm along the AP axis). The two AF16 embryos (2021) that
+  Figure 7 uses have half the z depth in slices (28-34 at 500 cells), and the
+  embryos were not compressed (author, from the lab). Their z step is
+  probably 0.6-0.9 µm, and the metadata may not apply to them. Shape suggests
+  8-10 pixels per slice, displacement 6.0-6.6, and 0.44 µm with an estimated
+  0.084 µm pixel 5.2.
+- **Effect (exploratory, not a run).** Rescaling z by 5.2-10.4 pixels per
+  slice moves the lineage closer to its front: d_LP 0.031 to 0.005-0.016,
+  maximum lineage similarity 0.74 to 0.86-0.96, u 0.33 to 0.16-0.22. Rescaling by 1 and by
+  0 reproduce the cached 3D and XY metrics.
+- **Next step, once the lab sends the AF16 xy pixel size and z step**
+  (requested 2026-11-23):
+  1. Add a module with its own run, for example
+     `cross_species_terminal_v1/pooled_comparison_um_YYYYMMDD`. It converts
+     *C. briggsae* positions to µm before computing distances, following
+     `full_tree_pareto/cousin_references.py`. `cross_species_analysis.py` and
+     `data_loader.py` are hash-pinned and stay unchanged. Recompute the CB
+     normalization totals on the 196-edge reference, replay-validate, and
+     test that a scale of 1 reproduces the current run.
+  2. Decide whether the partial forest (`full_tree_pareto/cross_species_analysis.py`,
+     backlog 7C) and the backlog cross-species figures get the same fix.
+  3. Point `publication/adapters` and `publication/v2/data.py` at the new run,
+     then build, assemble and promote a new manuscript set.
+  4. Update Figure 7's caption and the Methods *C. briggsae* paragraph in
+     Overleaf (the z-axis sentence, plus the voxel sizes).
 
 ## Cell-state representation (Track A, 2026-10-14)
 

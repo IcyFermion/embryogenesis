@@ -58,15 +58,59 @@ python -m publication.v2.manuscript --verify            # the official set (curr
   the `.aux` label) with no TeX warning except a tolerated float overflow.
 - Captions live in `v2/captions.py` (`AGREED`, `DRAFT`, `RELEASED` and
   `BACKLOG`); change them there and assemble a new set. A wrapper edited
-  inside a set fails verification.
+  inside a set fails verification. Since 2026-11-16 the Overleaf text is the
+  master copy of the captions (below): `captions.py` takes the Overleaf
+  wording when a figure's numbers change and a new set is assembled.
 - `python -m publication.v2 --output-dir DIR` (without `--manuscript`) writes
   draft pages with titles, for review. The build also writes the Figure 3
   edge-change tables (`fig3_edge_changes_<point>_<weight>.csv`) and the
   palette sheet.
-- The manuscript text is written in the authors' Overleaf document. How the
-  set's figures and captions sync with it is open (author, 2026-11-12). The
-  Git-ignored `paper/` holds a local `paperv2.tex` and Figure 1's source files
-  in `paper/FIGS/`, which the build reads.
+- The manuscript text is written in the authors' Overleaf document, mirrored
+  in the Git-ignored `paper/` ("Overleaf" below). The build reads Figure 1's
+  source files from `paper/FIGS/`.
+
+## Overleaf
+
+The authors' Overleaf project (owned by a coauthor, edited in review mode) is
+the master copy of the text and the captions (author, 2026-11-16). Text
+reaches it only through the Overleaf editor with Track Changes on, so every
+change appears as a suggestion; an uploaded file or a Git push would
+overwrite it untracked. `overleaf.py` keeps the local mirror:
+
+```bash
+python -m publication.overleaf sync [ZIP]     # Menu > Download > Source; default: newest Downloads/embryogenesis_pareto*.zip
+python -m publication.overleaf sync --working-tree   # the download was unzipped straight over paper/
+python -m publication.overleaf compile        # tectonic build of the draft into paper/build/
+python -m publication.overleaf sheet --open   # paper/edits/sheet.html: the draft's changes as cards to apply by hand
+```
+
+- `paper/` is its own Git repository: branch `overleaf` holds one commit per
+  downloaded snapshot, branch `draft` (checked out) the local edits on top.
+  `sync` commits the zip without touching the working tree, rebases `draft`
+  onto it and reports which cards of the last sheet have landed. Each sheet
+  records the draft commit it was made from; once all its cards have landed,
+  `sync` replays only the draft edits made after that commit, so later edits
+  arrive as small cards instead of conflicting with the pasted text. Edits in
+  one sentence share a card.
+- `sync --working-tree` snapshots files copied straight over `paper/`. Their
+  Overleaf text can no longer be told apart from the draft's commits, so the
+  old draft is kept on a branch `draft-before-DATE` and the draft restarts
+  from the snapshot; its diff against the snapshot lists what to re-apply.
+- A snapshot shows every pending suggestion as accepted and holds no review
+  comments; comment threads are pasted or screenshotted into the session.
+- Each card gives the text to find (Overleaf's search is literal and
+  case-insensitive) and the text to paste. Cards run from the end of the
+  document to the start, so snapshot line numbers stay valid while they are
+  applied. `publication/tests/test_overleaf.py` replays cards the way the
+  sheet instructs.
+- Files that exist only locally, such as Figure 1's sources in
+  `paper/FIGS/`, are never tracked, so a sync never deletes them.
+  `FigX_distances_schematic.pdf` is not in Overleaf and is excluded from
+  snapshots (`overleaf.LOCAL_ONLY`). It was lost on 2026-11-16, when `paper/`
+  was replaced by an Overleaf download, and restored on 2026-11-23 from the
+  2026-11-13 transfer kit (hash checked against the set's manifest).
+- Figures go one way, from the manuscript set to Overleaf's `FIGS/`
+  (uploaded files are not tracked changes).
 
 **Open items.** Captions of Figures 1-4, 7 and S2 are drafts in the v1 style
 awaiting the author's review; Figures 5 and S1, redrawn in the v2 style on
@@ -76,6 +120,9 @@ Figure 1 is the authors' file and bypasses
 manual fix. The new name for maximum edge retention is pending (below). Five
 fate classes share a hue with a measure (`palette.SHARED_HUES`); the author
 decides at manuscript wrap-up.
+Figure 7's *C. briggsae* travel counts a z slice as one xy pixel; it is
+rebuilt from a new run once the AF16 voxel sizes arrive (plan in
+`terminal_pareto/README.md`, "Open: the *C. briggsae* z axis").
 
 ## Where things are
 
@@ -84,7 +131,7 @@ decides at manuscript wrap-up.
 | `publication/output/manuscript/current` | The official manuscript set (above); `history.json` beside it |
 | `publication/output/candidates/<name>/` | Builds: the v2 build behind a set, family builds that regenerate backlog figures |
 | `publication/output/sketches/<name>/`, `publication/output/notes/<name>/` | Sketch and reserve-note builds, made on demand (`BACKLOG.md`) |
-| `paper/` (Git-ignored) | Local `paperv2.tex`; `paper/FIGS/` with Figure 1's source files |
+| `paper/` (Git-ignored) | Mirror of the Overleaf project, its own Git repository (branches `overleaf` and `draft`); `paper/FIGS/` also holds Figure 1's source files |
 | `terminal_pareto/output/runs/*/*/analysis/`, `full_tree_pareto/output/runs/*/*/analysis/` | Numerical inputs, read through adapters |
 
 Everything under `output/` is Git-ignored; keep an external backup. Older
@@ -136,6 +183,7 @@ modules and the validators (see the package READMEs).
 | `tables.py` | Table 1 (the set's caption cites Figure 4; the family's keeps the released Figure 5) |
 | `assets/fig3A_ce_null_models.tex` | Released Figure 3A TikZ schematic |
 | `assembly.py` | Wrapper preamble, numbering, compilation; page, label and TeX-warning checks |
+| `overleaf.py` | Overleaf mirror in `paper/`: snapshot sync, draft compile, edit sheet |
 | `provenance.py` | Presentation hashes and build manifests; integrity versus readiness |
 | `registry.py`, `__main__.py` | Figure families and the CLI (`list`, `build`, `verify --build`) |
 | `sketches/` | Exploratory figures from the October review; outside the registry |
