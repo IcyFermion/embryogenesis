@@ -67,6 +67,10 @@ class CardsTest(unittest.TestCase):
         self.assertTrue(overleaf.unique(cards[0].find, OLD))
         self.assertEqual(apply_all(OLD, new), new)
 
+    def test_text_appended_at_end_of_line(self):
+        new = OLD.replace("we generated nulls.", "we generated nulls. Each null keeps the cells.")
+        self.assertEqual(apply_all(OLD, new), new)
+
     def test_two_edits_in_one_paragraph(self):
         new = OLD.replace("parseable", "readable").replace("unique identifiers", "a unique identifier")
         self.assertEqual(apply_all(OLD, new), new)

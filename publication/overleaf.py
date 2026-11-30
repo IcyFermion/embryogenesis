@@ -295,7 +295,8 @@ def expand(h: list[int], a: list[str], low: int, high: int, text: str) -> bool:
     left = True
     while True:
         fragment = "".join(a[i1:i2])
-        edges_ok = (i1 == low or not a[i1].isspace()) and (i2 == high or not a[i2 - 1].isspace())
+        # An empty fragment (a pure insertion, possibly at the end of the line) has no edges to check.
+        edges_ok = i1 >= i2 or ((i1 == low or not a[i1].isspace()) and (i2 == high or not a[i2 - 1].isspace()))
         if len(fragment.strip()) >= MIN_FIND and unique(fragment, text) and edges_ok:
             h[:] = [i1, i2, j1, j2]
             return True
