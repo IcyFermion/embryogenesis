@@ -2,9 +2,13 @@
 
 import itertools
 import unittest
+from unittest import mock
 
 import numpy as np
 
+from terminal_pareto import cross_species_analysis as tcs
+from terminal_pareto import cross_species_calibrated as calibrated
+from terminal_pareto import data_loader as dl
 from terminal_pareto.cross_species_analysis import analyze, endpoint_assignment, pool_matrices
 from terminal_pareto.subtree_analysis import exact_cousin_stats
 
@@ -65,6 +69,32 @@ class CrossSpeciesTests(unittest.TestCase):
         np.testing.assert_allclose(curve.iloc[[-1, 0]][["D1", "D2"]].to_numpy(float), [[0, 1], [1, 0]])
         nearest = curve.iloc[metric["nearest_index"]]
         self.assertAlmostEqual(np.hypot(nearest.D1 - metric["natural_D1"], nearest.D2 - metric["natural_D2"]), metric["d_LP"])
+
+
+class CalibratedInputsTests(unittest.TestCase):
+    def test_substitution_scales_z_only_and_restores_the_loaders(self):
+        tracking = mock.Mock(return_value=({"ABa": np.array([2, 3, 4], dtype=object)}, ["ABa"]))
+        selection = mock.Mock(return_value=["tf"])
+        with mock.patch.object(dl, "load_briggsae_tracking", tracking), mock.patch.object(dl, "load_rna_sel", selection):
+            with calibrated.substituted(5.0, "panel.tsv"):
+                xyz, valid = dl.load_briggsae_tracking(10, "path")
+                self.assertEqual(dl.load_rna_sel(), ["tf"])
+            self.assertIs(dl.load_briggsae_tracking, tracking)
+            self.assertIs(dl.load_rna_sel, selection)
+        np.testing.assert_array_equal(xyz["ABa"], [10., 3., 4.])
+        self.assertEqual(valid, ["ABa"])
+        tracking.assert_called_once_with(10, "path")
+        selection.assert_called_once_with(calibrated.ROOT / "panel.tsv")
+
+    def test_nonpositive_scale_is_rejected(self):
+        for scale in (0., -1., np.nan):
+            with self.assertRaises(ValueError), calibrated.substituted(scale, calibrated.FEATURES):
+                pass
+
+    @unittest.skipUnless((tcs.run_path(tcs.DEFAULT_RUN) / "analysis/provenance.json").is_file(),
+                         "published cross-species run not present")
+    def test_scale_one_and_notebook_panel_reproduce_the_published_matrices(self):
+        self.assertEqual(calibrated.reproduction_gate(), 22)
 
 
 if __name__ == "__main__":

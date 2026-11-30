@@ -295,48 +295,63 @@ unresolved. Endpoint displays compare relative front shapes and proximity; raw
 costs and reference cohorts remain explicit. Protein/RNA panels differ, and
 tracking embryos share molecular data.
 
-**Open: the *C. briggsae* z axis is in the wrong units (found 2026-11-23).**
-The 2026-09-30 wording above (do not call it an unverified axial scale) predates
-this finding.
+**The *C. briggsae* z axis and RNA panel (found 2026-11-23, Figure 7 rerun 2026-11-30).**
+`pooled_comparison_20260930` counts one z slice as one xy pixel:
+`data_loader.load_briggsae_tracking` returns raw coordinates (z as a slice
+index, x and y in pixels) and `spatial_matrix` takes Euclidean distances on
+them. z carried about 1% of the squared terminal-edge displacement, against
+about 27% in *C. elegans* (whose diSPIM tracks share one 0.1625 µm grid), so
+its "3D" travel was close to an XY projection. Its RNA panel also came from a
+classifier trained on internal cells (below).
 
-- **What is wrong.** `data_loader.load_briggsae_tracking` returns raw
-  coordinates (z as a slice index, x and y in pixels) and `spatial_matrix`
-  takes Euclidean distances on them, so one z slice counts as one pixel. The
-  run records it as a limitation ("CB relative axial calibration remains
-  unverified in existing 3D"). z carries about 1% of the squared
-  terminal-edge displacement, against about 27% in *C. elegans*, so the "3D"
-  travel of Figure 7 is close to an XY projection.
-- ***C. elegans* is not affected.** The diSPIM tracks share one 0.1625 µm grid
-  in x, y and z. Per-axis frame-to-frame jitter is 0.14-0.21 µm, and
-  terminal-edge displacement is about the same in z as in y.
-- **The scale is unknown for the AF16 embryos.** `data/c_briggsae/yiming/metadata.csv`
-  gives 0.44 µm per slice for all eight embryos and no xy pixel size. The six
-  she-1 embryos (2024) fit 0.44 µm with a round cross-section (pixel 0.08-0.11
-  µm, nuclei spanning 36-44 µm along the AP axis). The two AF16 embryos (2021) that
-  Figure 7 uses have half the z depth in slices (28-34 at 500 cells), and the
-  embryos were not compressed (author, from the lab). Their z step is
-  probably 0.6-0.9 µm, and the metadata may not apply to them. Shape suggests
-  8-10 pixels per slice, displacement 6.0-6.6, and 0.44 µm with an estimated
-  0.084 µm pixel 5.2.
-- **Effect (exploratory, not a run).** Rescaling z by 5.2-10.4 pixels per
-  slice moves the lineage closer to its front: d_LP 0.031 to 0.005-0.016,
-  maximum lineage similarity 0.74 to 0.86-0.96, u 0.33 to 0.16-0.22. Rescaling by 1 and by
-  0 reproduce the cached 3D and XY metrics.
-- **Next step, once the lab sends the AF16 xy pixel size and z step**
-  (requested 2026-11-23):
-  1. Add a module with its own run, for example
-     `cross_species_terminal_v1/pooled_comparison_um_YYYYMMDD`. It converts
-     *C. briggsae* positions to µm before computing distances, following
-     `full_tree_pareto/cousin_references.py`. `cross_species_analysis.py` and
-     `data_loader.py` are hash-pinned and stay unchanged. Recompute the CB
-     normalization totals on the 196-edge reference, replay-validate, and
-     test that a scale of 1 reproduces the current run.
-  2. Decide whether the partial forest (`full_tree_pareto/cross_species_analysis.py`,
-     backlog 7C) and the backlog cross-species figures get the same fix.
-  3. Point `publication/adapters` and `publication/v2/data.py` at the new run,
-     then build, assemble and promote a new manuscript set.
-  4. Update Figure 7's caption and the Methods *C. briggsae* paragraph in
-     Overleaf (the z-axis sentence, plus the voxel sizes).
+`cross_species_calibrated.py` (run
+`cross_species_terminal_v1/pooled_comparison_calibrated_20261130`) is the run
+Figure 7 now reads (`publication/adapters/terminal.cross_species`). It runs
+`cross_species_analysis.load_inputs` with two loaders replaced, so the cohort,
+the 196-edge normalization reference, sweeps, nulls and replay validation are
+unchanged code (`cross_species_analysis.py` and `data_loader.py` stay
+hash-pinned):
+
+- **z scale.** *C. briggsae* z is multiplied by `CB_Z_PER_XY` = 5 xy pixels
+  per slice, the ratio the Methods state, before distances are taken. Travel
+  is normalized per embryo, so only the ratio matters. The AF16 voxel size is
+  still not confirmed by the lab (the metadata's 0.44 µm slices and an
+  estimated 0.084 µm pixel give 5.2; the AF16 embryos' shallow z depth
+  suggests a larger step). Changing the ratio is a new run with
+  `--z-per-xy` and a new run id.
+- **RNA panel.** The top 20 of `expression_embedding/cross_species_rna_feature_ranking.py`
+  (`results/cross_species_rna_terminal/`), fitted on lineage leaves only (444
+  profiles per species) as for the *C. elegans* protein panel. The notebook
+  panel (`cross_species_rna_linear`) was fitted on 1,142 profiles, 424 of them
+  internal cells whose leaves share one class; 11 of its 20 factors stay.
+- **Reproduction gate.** A scale of 1 with the notebook panel rebuilds all 22
+  cost-matrix pairs and the normalization totals of `pooled_comparison_20260930`
+  exactly (also a unit test).
+
+| 3D, base cohort | d_LP | d_CP | u | max similarity |
+|---|---|---|---|---|
+| CB, `pooled_comparison_20260930` | 0.031 | 0.147 | 0.33 | 0.74 |
+| CB, z x 5, notebook panel (exploratory) | 0.016 | 0.159 | 0.16 | 0.85 |
+| CB, z x 1, terminal panel (exploratory) | 0.036 | 0.153 | 0.28 | 0.65 |
+| CB, calibrated run (z x 5, terminal panel) | 0.022 | 0.127 | 0.13 | 0.80 |
+| CE RNA, calibrated run (terminal panel) | 0.014 | 0.132 | 0.17 | 0.87 |
+| CE protein (unchanged) | 0.010 | 0.121 | 0.25 | 0.87 |
+
+Exploratory scan of the ratio with the terminal panel (CB 3D, 1,200 weights):
+d_LP 0.033, 0.022, 0.008, 0.010, 0.043 for 4, 5, 6.3, 8, 10 pixels per slice
+(301 weights agree except at 8, 0.059), always far below d_CP (0.11-0.16); the lineage
+sits at travel 0.013-0.019 in endpoint coordinates, beside the steep end of
+the front, where the front's points are sparse.
+
+Not rerun: the partial forest (`full_tree_pareto/cross_species_analysis.py`,
+backlog 7C, whose caption says so), the backlog cross-species families and the
+Track A feature survey, which still read the notebook panel and z in slices.
+
+```bash
+python expression_embedding/cross_species_rna_feature_ranking.py
+python -m terminal_pareto.cross_species_calibrated --run-id pooled_comparison_calibrated_20261130
+python -m terminal_pareto.cross_species_calibrated --verify-only
+```
 
 ## Cell-state representation (Track A, 2026-10-14)
 

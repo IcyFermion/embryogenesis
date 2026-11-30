@@ -12,6 +12,7 @@ import pandas as pd
 from publication.contracts import CANONICAL_FIELDS, FrontComparisonInput
 from publication.provenance import sha256
 from terminal_pareto import cross_species_analysis as tcs
+from terminal_pareto import cross_species_calibrated as tcc
 from terminal_pareto.front_coordinates import EndpointTransform
 
 CROSS_SPECIES_FAMILY = "terminal-cross-species"
@@ -52,14 +53,19 @@ def tracking_transfers(record: dict, analysis: Path) -> dict:
     return transfers
 
 
-def cross_species(run=tcs.DEFAULT_RUN) -> FrontComparisonInput:
-    """Pooled 187-edge terminal comparison; cosine molecular distance."""
+def cross_species(run=tcc.DEFAULT_RUN) -> FrontComparisonInput:
+    """Pooled 187-edge terminal comparison; cosine molecular distance.
+
+    Since 2026-11-30 the run of ``cross_species_calibrated``: C. briggsae z in xy-pixel units and the RNA panel
+    ranked on terminal cells. The earlier run (``tcs.DEFAULT_RUN``) still validates and can be passed explicitly.
+    """
     run = _run(run)
+    calibrated = run.name != tcs.DEFAULT_RUN
     if not (run / "analysis/provenance.json").is_file():
-        raise FileNotFoundError(
-            f"No terminal comparison cache at {run}; create it with "
-            f"`python terminal_pareto/cross_species_analysis.py --run-id {run.name}`")
-    report = tcs.validate_run(run)
+        command = ("python -m terminal_pareto.cross_species_calibrated" if calibrated
+                   else "python terminal_pareto/cross_species_analysis.py")
+        raise FileNotFoundError(f"No terminal comparison cache at {run}; create it with `{command} --run-id {run.name}`")
+    report = tcc.validate_run(run) if calibrated else tcs.validate_run(run)
     analysis = run / "analysis"
     record = json.loads((analysis / "provenance.json").read_text())
     primary = list(tcs.PRIMARY)

@@ -120,9 +120,10 @@ Figure 1 is the authors' file and bypasses
 manual fix. The new name for maximum edge retention is pending (below). Five
 fate classes share a hue with a measure (`palette.SHARED_HUES`); the author
 decides at manuscript wrap-up.
-Figure 7's *C. briggsae* travel counts a z slice as one xy pixel; it is
-rebuilt from a new run once the AF16 voxel sizes arrive (plan in
-`terminal_pareto/README.md`, "Open: the *C. briggsae* z axis").
+Figure 7 reads the calibrated cross-species run (2026-11-30: *C. briggsae* z
+scaled to xy pixels, RNA panel ranked on terminal cells; `terminal_pareto/README.md`,
+"The *C. briggsae* z axis and RNA panel") and takes the Overleaf caption; backlog
+7C still counts a z slice as one pixel.
 
 ## Where things are
 

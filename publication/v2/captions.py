@@ -9,8 +9,9 @@ the style of the v1 baseline, for review:
   endpoint-coordinates amendment.
 - Figures 2 and 4 adapt the released Figures 2-3A and 5 (4 draws d_LP and d_CP
   on one axis; r stays in Table 1).
-- Figure 7 takes its facts from released Figure 8; it is the C. briggsae front
-  alone (2026-11-10).
+- Figure 7 is the C. briggsae front alone (2026-11-10); since 2026-11-30 it takes
+  the Overleaf caption and the calibrated run (z in xy-pixel units, RNA panel
+  ranked on terminal cells).
 - Figure 3 is new; S2 takes its facts from Track A
   (``terminal_pareto/METHODS_cell_state_representation.md``).
 ``RELEASED`` holds the released captions of Figure 5 (released Figure 6, cell types)
@@ -156,17 +157,12 @@ off."""
 
 
 def figure7() -> str:
-    return r"""\textbf{Terminal trade-offs in \emph{C.\@ briggsae}.}
-The natural \emph{C.\@ briggsae} AF16 lineage against its Pareto front, laid out as in Figure~2A. The analysis uses
-the 187 natural terminal parent--child edges matched between \emph{C.\@ elegans} and \emph{C.\@ briggsae}. Travel is
-the equal mean of per-embryo pairwise displacements in two AF16 embryos (3D tracking), each divided by its fixed
-natural-lineage total on the 196-edge \emph{C.\@ briggsae} reference before restriction to the matched cohort.
-Cell-state cost is cosine dissimilarity across the 20 shared RNA transcription factors. The black curve connects 301
-weighted assignment solutions in the front's own endpoint coordinates, with the travel optimum at \((0,1)\) and the
-cell-state optimum at \((1,0)\); the red cross marks the natural lineage, and the cousin shuffles and full-random
-inset are defined as in Figure~2. Figure~2A uses all 275 \emph{C.\@ elegans} edges and protein cell state, so the two
-fronts compare trade-off shapes, not absolute costs. All \emph{C.\@ briggsae} 3D tracking is subject to the
-limitations of traditional embryo-tracking techniques, particularly for z-axis measurements."""
+    """Overleaf wording (2026-11-30), taken when Figure 7 moved to the calibrated run."""
+    return r"""\textbf{The \emph{C.\@ briggsae} lineage is nearly Pareto optimal.} The black curve represents all of the
+Pareto optimal lineages (assignments) that balance between minimizing travel distance ($x$-axis) and cell-state
+distance ($y$-axis), parameterized by $\alpha\in [0,1]$. The red `X' marks the location of the actual
+\emph{C.\@ briggsae} lineage. All of the null models (first-cousin shuffle, second-cousin shuffle, third-cousin
+shuffle, and full-random shuffle in the inset) lie significantly further away from the Pareto front."""
 
 
 def backlog_figure7bc() -> str:
@@ -176,14 +172,15 @@ Kept in reserve: the gaps in data resolution between the two species (weaker \em
 especially in z; RNA rather than protein cell state) make these comparisons hard to interpret.
 \textbf{(B)} Lineage similarity along the \emph{C.\@ briggsae} front of Figure~7 against travel distance, as in
 Figure~3A: the fraction of the 187 natural terminal edges that each assignment keeps. Squares mark the travel and
-cell-state optima and the circle the maximum-similarity assignment M (similarity 0.74; 0.50 at the travel optimum and
-0.21 at the cell-state optimum).
+cell-state optima and the circle the maximum-similarity assignment M (similarity 0.80; 0.79 at the travel optimum and
+0.13 at the cell-state optimum).
 \textbf{(C)} The \emph{C.\@ briggsae} lineage by layer, as in Figure~6B, for the partial forest of the matched
 cells: the 187 matched terminal cells and their ancestors, with layers numbered as in the \emph{C.\@ elegans} full
 tree (layer 8 holds the leaves). Each layer's daughters are reassigned to their mothers' slots with the other layers
 fixed, using AF16 3D travel and \emph{C.\@ briggsae} RNA cell state. Points sit at the median number of cells alive
 when the matched \emph{C.\@ elegans} cells are born (Large et al.\ 2025). Layer 3 holds 2 cells and has no
-resolved front, so C starts at layer 4. The distance axis is shared with Figure~6B."""
+resolved front, so C starts at layer 4. The distance axis is shared with Figure~6B. C has not been recomputed since Figure~7 moved to
+\emph{C.\@ briggsae} z in xy-pixel units and the terminal-cell RNA panel: it still counts a z slice as one pixel."""
 
 
 def figure5() -> str:
