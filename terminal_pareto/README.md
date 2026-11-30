@@ -305,36 +305,44 @@ its "3D" travel was close to an XY projection. Its RNA panel also came from a
 classifier trained on internal cells (below).
 
 `cross_species_calibrated.py` (run
-`cross_species_terminal_v1/pooled_comparison_calibrated_20261130`) is the run
+`cross_species_terminal_v1/pooled_comparison_um_20261130`) is the run
 Figure 7 now reads (`publication/adapters/terminal.cross_species`). It runs
 `cross_species_analysis.load_inputs` with two loaders replaced, so the cohort,
 the 196-edge normalization reference, sweeps, nulls and replay validation are
 unchanged code (`cross_species_analysis.py` and `data_loader.py` stay
 hash-pinned):
 
-- **z scale.** *C. briggsae* z is multiplied by `CB_Z_PER_XY` = 5 xy pixels
-  per slice, the ratio the Methods state, before distances are taken. Travel
-  is normalized per embryo, so only the ratio matters. The AF16 voxel size is
-  still not confirmed by the lab (the metadata's 0.44 µm slices and an
-  estimated 0.084 µm pixel give 5.2; the AF16 embryos' shallow z depth
-  suggests a larger step). Changing the ratio is a new run with
-  `--z-per-xy` and a new run id.
+- **Voxels in µm.** *C. briggsae* positions are converted with `CB_VOXEL_UM`:
+  0.44 µm per z slice (`data/c_briggsae/yiming/metadata.csv`) and 0.09 µm per
+  xy pixel (Yiming Ma, confirmed 2026-11-30). Travel is normalized per
+  embryo, so only the ratio (4.9) changes the analysis; XY results equal
+  those in pixels. Other voxel sizes are a new run with `--z-um`/`--xy-um`.
+- **Open: the AF16 z step.** With 0.09 µm pixels the six she-1 embryos are
+  as deep (21.6-27.3 µm at 0.44 µm per slice) as their short xy axis
+  (22.9-23.8 µm), as an unflattened embryo should be. The two AF16 embryos of Figure 7 are wider in xy
+  (short axis 27.5-29.2 µm, long 41-45 µm against 35-39) and only 12.8-15.0
+  µm deep at 0.44 µm, so either they were mounted flattened or their z step is
+  0.8-1.0 µm. Volume favours flattening with 0.44 µm (about 17,000 against
+  21,000 µm³ for she-1; 0.9 µm would give about 34,000). Ask the lab.
 - **RNA panel.** The top 20 of `expression_embedding/cross_species_rna_feature_ranking.py`
   (`results/cross_species_rna_terminal/`), fitted on lineage leaves only (444
   profiles per species) as for the *C. elegans* protein panel. The notebook
   panel (`cross_species_rna_linear`) was fitted on 1,142 profiles, 424 of them
   internal cells whose leaves share one class; 11 of its 20 factors stay.
-- **Reproduction gate.** A scale of 1 with the notebook panel rebuilds all 22
+- **Reproduction gate.** Unit voxels with the notebook panel rebuild all 22
   cost-matrix pairs and the normalization totals of `pooled_comparison_20260930`
   exactly (also a unit test).
+- **Superseded:** `pooled_comparison_calibrated_20261130` (z x 5 pixels, same
+  panel; set `v2_release_20261130`) validates only with the module of commit 261fe53.
 
 | 3D, base cohort | d_LP | d_CP | u | max similarity |
 |---|---|---|---|---|
 | CB, `pooled_comparison_20260930` | 0.031 | 0.147 | 0.33 | 0.74 |
 | CB, z x 5, notebook panel (exploratory) | 0.016 | 0.159 | 0.16 | 0.85 |
 | CB, z x 1, terminal panel (exploratory) | 0.036 | 0.153 | 0.28 | 0.65 |
-| CB, calibrated run (z x 5, terminal panel) | 0.022 | 0.127 | 0.13 | 0.80 |
-| CE RNA, calibrated run (terminal panel) | 0.014 | 0.132 | 0.17 | 0.87 |
+| CB, z x 5 (superseded run) | 0.022 | 0.127 | 0.13 | 0.80 |
+| CB, µm run (0.44/0.09, terminal panel) | 0.022 | 0.128 | 0.12 | 0.80 |
+| CE RNA, µm run (terminal panel) | 0.014 | 0.132 | 0.17 | 0.87 |
 | CE protein (unchanged) | 0.010 | 0.121 | 0.25 | 0.87 |
 
 Exploratory scan of the ratio with the terminal panel (CB 3D, 1,200 weights):
@@ -346,10 +354,13 @@ the front, where the front's points are sparse.
 Not rerun: the partial forest (`full_tree_pareto/cross_species_analysis.py`,
 backlog 7C, whose caption says so), the backlog cross-species families and the
 Track A feature survey, which still read the notebook panel and z in slices.
+The partial forest's run is hard-coded in `layer_hourglass` and `layer_stages`,
+whose own runs feed Figure 6, and backlog 7C shares Figure 6B's d_LP axis, so
+rerunning it means new Figure 6 runs as well.
 
 ```bash
 python expression_embedding/cross_species_rna_feature_ranking.py
-python -m terminal_pareto.cross_species_calibrated --run-id pooled_comparison_calibrated_20261130
+python -m terminal_pareto.cross_species_calibrated --run-id pooled_comparison_um_20261130
 python -m terminal_pareto.cross_species_calibrated --verify-only
 ```
 

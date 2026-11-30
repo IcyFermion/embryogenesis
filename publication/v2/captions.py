@@ -10,7 +10,7 @@ the style of the v1 baseline, for review:
 - Figures 2 and 4 adapt the released Figures 2-3A and 5 (4 draws d_LP and d_CP
   on one axis; r stays in Table 1).
 - Figure 7 is the C. briggsae front alone (2026-11-10); since 2026-11-30 it takes
-  the Overleaf caption and the calibrated run (z in xy-pixel units, RNA panel
+  the Overleaf caption and the calibrated run (C. briggsae positions in µm, RNA panel
   ranked on terminal cells).
 - Figure 3 is new; S2 takes its facts from Track A
   (``terminal_pareto/METHODS_cell_state_representation.md``).
@@ -180,7 +180,7 @@ tree (layer 8 holds the leaves). Each layer's daughters are reassigned to their 
 fixed, using AF16 3D travel and \emph{C.\@ briggsae} RNA cell state. Points sit at the median number of cells alive
 when the matched \emph{C.\@ elegans} cells are born (Large et al.\ 2025). Layer 3 holds 2 cells and has no
 resolved front, so C starts at layer 4. The distance axis is shared with Figure~6B. C has not been recomputed since Figure~7 moved to
-\emph{C.\@ briggsae} z in xy-pixel units and the terminal-cell RNA panel: it still counts a z slice as one pixel."""
+\emph{C.\@ briggsae} positions in \(\mu\)m and the terminal-cell RNA panel: it still counts a z slice as one pixel."""
 
 
 def figure5() -> str:

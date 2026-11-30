@@ -72,28 +72,28 @@ class CrossSpeciesTests(unittest.TestCase):
 
 
 class CalibratedInputsTests(unittest.TestCase):
-    def test_substitution_scales_z_only_and_restores_the_loaders(self):
+    def test_substitution_converts_voxels_to_um_and_restores_the_loaders(self):
         tracking = mock.Mock(return_value=({"ABa": np.array([2, 3, 4], dtype=object)}, ["ABa"]))
         selection = mock.Mock(return_value=["tf"])
         with mock.patch.object(dl, "load_briggsae_tracking", tracking), mock.patch.object(dl, "load_rna_sel", selection):
-            with calibrated.substituted(5.0, "panel.tsv"):
+            with calibrated.substituted(dict(z=0.44, xy=0.09), "panel.tsv"):
                 xyz, valid = dl.load_briggsae_tracking(10, "path")
                 self.assertEqual(dl.load_rna_sel(), ["tf"])
             self.assertIs(dl.load_briggsae_tracking, tracking)
             self.assertIs(dl.load_rna_sel, selection)
-        np.testing.assert_array_equal(xyz["ABa"], [10., 3., 4.])
+        np.testing.assert_allclose(xyz["ABa"], [0.88, 0.27, 0.36], rtol=1e-15)
         self.assertEqual(valid, ["ABa"])
         tracking.assert_called_once_with(10, "path")
         selection.assert_called_once_with(calibrated.ROOT / "panel.tsv")
 
-    def test_nonpositive_scale_is_rejected(self):
-        for scale in (0., -1., np.nan):
-            with self.assertRaises(ValueError), calibrated.substituted(scale, calibrated.FEATURES):
+    def test_nonpositive_voxel_is_rejected(self):
+        for voxel in (dict(z=0., xy=1.), dict(z=1., xy=-1.), dict(z=np.nan, xy=1.)):
+            with self.assertRaises(ValueError), calibrated.substituted(voxel, calibrated.FEATURES):
                 pass
 
     @unittest.skipUnless((tcs.run_path(tcs.DEFAULT_RUN) / "analysis/provenance.json").is_file(),
                          "published cross-species run not present")
-    def test_scale_one_and_notebook_panel_reproduce_the_published_matrices(self):
+    def test_unit_voxels_and_notebook_panel_reproduce_the_published_matrices(self):
         self.assertEqual(calibrated.reproduction_gate(), 22)
 
 

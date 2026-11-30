@@ -56,7 +56,7 @@ def tracking_transfers(record: dict, analysis: Path) -> dict:
 def cross_species(run=tcc.DEFAULT_RUN) -> FrontComparisonInput:
     """Pooled 187-edge terminal comparison; cosine molecular distance.
 
-    Since 2026-11-30 the run of ``cross_species_calibrated``: C. briggsae z in xy-pixel units and the RNA panel
+    Since 2026-11-30 the run of ``cross_species_calibrated``: C. briggsae positions in µm and the RNA panel
     ranked on terminal cells. The earlier run (``tcs.DEFAULT_RUN``) still validates and can be passed explicitly.
     """
     run = _run(run)

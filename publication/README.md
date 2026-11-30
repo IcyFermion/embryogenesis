@@ -121,7 +121,7 @@ manual fix. The new name for maximum edge retention is pending (below). Five
 fate classes share a hue with a measure (`palette.SHARED_HUES`); the author
 decides at manuscript wrap-up.
 Figure 7 reads the calibrated cross-species run (2026-11-30: *C. briggsae* z
-scaled to xy pixels, RNA panel ranked on terminal cells; `terminal_pareto/README.md`,
+positions in µm (0.44 µm z, 0.09 µm xy), RNA panel ranked on terminal cells; `terminal_pareto/README.md`,
 "The *C. briggsae* z axis and RNA panel") and takes the Overleaf caption; backlog
 7C still counts a z slice as one pixel.
 
