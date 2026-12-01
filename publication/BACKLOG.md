@@ -30,7 +30,7 @@ figure numbers are the v1 numbering; the set's numbers are given where a figure 
 | 3C | Structural trade-off: retention along the front | `terminal-primary` | Not placed; Figure 3A shows lineage similarity |
 | 4 | Subtree map, 42 subtrees at the 12-cell floor | `terminal-primary` | Superseded by Figure 4 (24-cell floor) |
 | 5A-B | Canonical subtree summary | `terminal-primary` | Superseded by Figure 4 and Table 1 |
-| 6, S3 | Cell types; four tracking geometries | `terminal-primary` | Redrawn in the v2 style as Figure 5 and S1 (same data and captions) |
+| 6, S3 | Cell types; four tracking geometries | `terminal-primary` | Redrawn in the v2 style as Figure 5 and S1 (same data and captions); Figure 5A draws lines since 2026-11-30, so the family's 6A is the only source of the heat map over u |
 | S1 | Cousin-relative distance r by subtree | `terminal-primary` | Retired: Figure 4 draws d_LP and d_CP, r stays in Table 1 |
 | S2 | Per-cell travel and cell-state changes by cell type at T, M and S | `terminal-primary` | Not placed |
 | 7A | Full tree, layerwise fronts by round | `full-tree-pooled` | Redrawn as Figure 6A |

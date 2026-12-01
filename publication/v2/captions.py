@@ -17,7 +17,9 @@ the style of the v1 baseline, for review:
   (``terminal_pareto/METHODS_cell_state_representation.md``).
 ``RELEASED`` holds the released captions of Figure 5 (released Figure 6, cell types)
 and S1 (released S3, four tracking geometries), unchanged; they moved here on
-2026-11-13, when both figures were redrawn in the v2 style.
+2026-11-13, when both figures were redrawn in the v2 style. Figure 5A became lines
+over Figure 3A's curve on 2026-11-30 (it was a heat map over u), and its (A) sentence
+was rewritten to match.
 ``BACKLOG`` holds the caption of the backlog page 7B-C (C. briggsae counterparts
 of Figures 3A and 6B, the former 8B-C).
 Counts are those of the released analyses; Figure 3's values were checked against the cached global sweep.
@@ -186,14 +188,20 @@ uses the 187 matched cells, a z slice as one pixel and the notebook RNA panel on
 
 
 def figure5() -> str:
-    """Released caption of the cell-type figure (released Figure 6), unchanged."""
-    return r"""\textbf{Terminal fates differ in retained lineage structure and in
-the cost of type restriction under pooled travel.} \textbf{(A)} Fate-specific
-natural-edge retention along the pooled unrestricted front, parameterized by
-canonical arc length. \textbf{(B)} Separate within-type shape comparisons use
+    """Released caption of the cell-type figure (released Figure 6); (A) rewritten on 2026-11-30 for the line panel."""
+    m = _symbols()
+    return rf"""\textbf{{Terminal fates differ in retained lineage structure and in
+the cost of type restriction under pooled travel.}} \textbf{{(A)}} Lineage
+similarity of each fate class in B along the pooled unrestricted front, against
+canonical position {m['canonical_position']} (Figure~4). The black curve is Figure~3A's lineage similarity over
+all 275 terminal cells: the cell-weighted mean of the classes, including 12
+cells in classes of at most 4 cells. Squares mark {m['travel_optimum']} and {m['cell_state_optimum']} and the
+circle the maximum-similarity assignment M; the red cross marks the natural
+lineage (similarity 1) at the position of its closest front point {m['closest_point']}.
+\textbf{{(B)}} Separate within-type shape comparisons use
 each type's own endpoint spans. All six displayed types have valid endpoint
 spans; degenerate small-type cases remain explicitly flagged in the numerical
-cache. \textbf{(C)} The type-restricted
+cache. \textbf{{(C)}} The type-restricted
 and unrestricted aggregate fronts share the unrestricted pooled endpoint
 reference, so their performance difference remains visible. Endpoint
 penalties are also reported in the interpretable global null-SD units."""

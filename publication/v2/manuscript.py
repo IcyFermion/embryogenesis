@@ -234,8 +234,8 @@ def assemble(v2_build: Path, out: Path) -> dict:
         "## Open items", "",
         "- Figure 1 is the authors' schematic file, unchanged: panels B-C still read \"expression\", and 1D writes "
         "d_LP*/d_CP* where the other figures write d_LP/d_CP.",
-        "- Figures 5 and S1 were redrawn in the v2 style on 2026-11-13 and keep their released captions (Figure 5's "
-        "says natural-edge retention).",
+        "- Figures 5 and S1 were redrawn in the v2 style on 2026-11-13 and keep their released captions; Figure 5A "
+        "became one line per fate class over Figure 3A's curve on 2026-11-30, with its (A) sentence rewritten.",
         "- Captions of Figures " + ", ".join(n for n, f in figures.items() if f["caption"] == "draft")
         + " are drafts in the v1 style, for the author's review (`publication/v2/captions.py`).",
         "- Table 1 keeps the released caption, now citing Figure 4; its column header and caption still say maximum "

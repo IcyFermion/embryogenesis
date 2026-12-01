@@ -9,6 +9,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker
+from matplotlib import patheffects
 from matplotlib.colors import Normalize
 from matplotlib.lines import Line2D
 from matplotlib.patches import PathPatch, Wedge
@@ -170,11 +171,12 @@ def front_figure(front, natural, clouds, full_random, *, lineage_label, size=(5.
     return fig
 
 
-def similarity_curve(ax, x, similarity, natural_x, *, travel_index, state_index, maximum_index, annotate=True):
-    """Lineage similarity along the front versus normalized travel distance (Figure 3A)."""
+def similarity_curve(ax, x, similarity, natural_x, *, travel_index, state_index, maximum_index, annotate=True,
+                     color=SIMILARITY_COLOR):
+    """Lineage similarity along the front versus normalized travel distance (Figure 3A; Figure 5A's reference)."""
     x, similarity = np.asarray(x), np.asarray(similarity)
     order = np.argsort(x)
-    ax.plot(x[order], similarity[order], color=SIMILARITY_COLOR, lw=1.8, zorder=2)
+    ax.plot(x[order], similarity[order], color=color, lw=1.8, zorder=2)
     ax.scatter(natural_x, 1, marker="X", s=70, color=LINEAGE_RED, edgecolor="white", lw=.5, zorder=6)
     marks = ((travel_index, "s", TRAVEL_COLOR, nt.symbol("travel_optimum"), (7, -12)),
              (state_index, "s", STATE_COLOR, nt.symbol("cell_state_optimum"), (-4, 7)),
@@ -723,30 +725,30 @@ def feature_figure(fs, *, size=(7.4, 6.3)):
 CELL_TYPES = ("programmed_death", "epithelium", "neuron", "muscle", "alimentary", "glial", "other (n<=4)")
 WITHIN_TYPES = CELL_TYPES[:6]  # types of at least 15 cells, with their own front
 RESTRICTED_COLOR = palette.MEASURE["restricted_front"]
-SIMILARITY_BINS, SIMILARITY_BANDWIDTH = 120, .018  # display-only resampling of the heat map (as released Figure 6A)
+# Figure 5A's reference: Figure 3A's curve over all cells, in the front's black (the similarity blue is neuron's hue).
+REFERENCE_COLOR = palette.MEASURE["front"]
 
 
 def _fate(cell_type):
     return "other" if cell_type.startswith("other") else cell_type
 
 
-def smooth_profiles(u, values, n_bins=SIMILARITY_BINS, bandwidth=SIMILARITY_BANDWIDTH):
-    """Resample each row's profile on a uniform u grid and average with a narrow Gaussian (display only).
-
-    Linear resampling keeps densely sampled stretches of the sweep from gaining visual weight; edge padding avoids
-    an artificial decay at the ends. Returns the bin edges and the profiles clipped to [0, 1]."""
-    u, values = np.asarray(u, float), np.asarray(values, float)
-    order = np.argsort(u)
-    u, values = u[order], values[:, order]
-    edges = np.linspace(0, 1, n_bins + 1)
-    centers = (edges[:-1] + edges[1:]) / 2
-    resampled = np.vstack([np.interp(centers, u, row) for row in values])
-    sigma = bandwidth * n_bins
-    radius = max(1, int(np.ceil(3 * sigma)))
-    kernel = np.exp(-.5 * (np.arange(-radius, radius + 1) / sigma) ** 2)
-    kernel /= kernel.sum()
-    smoothed = np.vstack([np.convolve(np.pad(row, radius, mode="edge"), kernel, mode="valid") for row in resampled])
-    return edges, np.clip(smoothed, 0, 1)
+def _spread(values, gap, low):
+    """Label heights near ``values``, at least ``gap`` apart and not below ``low`` (same order as ``values``)."""
+    values = np.asarray(values, float)
+    order = np.argsort(values)
+    y = values[order].copy()
+    for _ in range(500):
+        y[0] = max(y[0], low)
+        close = np.flatnonzero(np.diff(y) < gap - 1e-9)
+        if not len(close):
+            break
+        for i in close:
+            middle = (y[i] + y[i + 1]) / 2
+            y[i], y[i + 1] = middle - gap / 2, middle + gap / 2
+    placed = np.empty_like(y)
+    placed[order] = y
+    return placed
 
 
 def _unique_front(frame):
@@ -762,38 +764,53 @@ def _optima(ax, travel, state, *, edge="#222222", size=30):
     ax.scatter(*state, marker="s", s=size, color=STATE_COLOR, edgecolor=edge, lw=.6, zorder=6)
 
 
-def similarity_heatmap(ax, cax, retention):
-    """Figure 5A: lineage similarity of each fate class along the unrestricted front (rows), with M marked."""
-    types = [c for c in CELL_TYPES if c in set(retention.type)]
-    fronts = retention.drop_duplicates("front_index").sort_values("u").reset_index(drop=True)
-    values = np.vstack([retention[retention.type == c].set_index("front_index").reindex(fronts.front_index).er
-                        .to_numpy() for c in types])
-    edges, shown = smooth_profiles(fronts.u.to_numpy(), values)
-    top = min(1., max(.1, np.ceil(shown.max() / .05) * .05))
-    image = ax.imshow(shown, extent=(edges[0], edges[-1], len(types), 0), aspect="auto", interpolation="none",
-                      cmap=palette.SIMILARITY, vmin=0, vmax=top, rasterized=True)
-    counts = retention.drop_duplicates("type").set_index("type").n
-    ax.set_yticks(np.arange(len(types)) + .5, [f"{_fate(c).replace('_', ' ')} ({counts[c]})" for c in types],
-                  fontsize=7.5)
-    ax.tick_params(axis="y", length=0, pad=12)
-    for row, c in enumerate(types):  # fate swatches, as in the pies of Figure 4
-        ax.scatter(-.012, row + .5, marker="s", s=26, color=palette.FATE[_fate(c)], edgecolor="#777777", lw=.3,
-                   transform=ax.get_yaxis_transform(), clip_on=False)
-    ax.set_xlim(0, 1)
-    ax.set_xticks([0, .5, 1], [f"0 ({nt.symbol('travel_optimum')})", "0.5", f"1 ({nt.symbol('cell_state_optimum')})"])
+def similarity_by_type(ax, retention, u, similarity, natural_u, *, travel_index, state_index, maximum_index,
+                       fontsize=7.5):
+    """Figure 5A: lineage similarity of each fate class with its own front (one line each, in its fate colour) along
+    the unrestricted front against its position u, over Figure 3A's curve for all cells as reference. Replaced the
+    heat map on 2026-11-30 (author: lines read more directly). u rather than Figure 3A's travel distance keeps the
+    stretch from T to M (a fifth of the front, 1% of its travel span) readable (author, 2026-11-30).
+
+    ``u`` and ``similarity`` cover Figure 3A's sweep (indexed by ``sweep_index``); the cell-weighted mean of every
+    class, the small ones included, must reproduce it. The lineage's cross sits at ``natural_u``, its P*."""
+    x, similarity = np.asarray(u, float), np.asarray(similarity, float)
+    wide = retention.pivot(index="sweep_index", columns="type", values="er")
+    counts = retention.drop_duplicates("type").set_index("type").n.loc[wide.columns]
+    pooled = wide.mul(counts).sum(axis=1) / counts.sum()
+    if not np.allclose(pooled.to_numpy(), similarity[wide.index], atol=1e-12):
+        raise ValueError("Figure 5A: the fate classes do not average to Figure 3A's lineage similarity")
+    similarity_curve(ax, x, similarity, natural_u, travel_index=travel_index, state_index=state_index,
+                     maximum_index=maximum_index, color=REFERENCE_COLOR, annotate=False)
     ax.set_xlabel(f"Position along the front, {nt.symbol('canonical_position')}")
-    maximum = fronts[fronts.is_max_er.astype(bool)]
-    if len(maximum):
-        u = float(maximum.u.iloc[0])
-        ax.axvline(u, color=SIMILARITY_COLOR, lw=1., ls=(0, (3, 2)), zorder=4)
-        ax.scatter(u, -.02, marker="o", s=34, color=SIMILARITY_COLOR, edgecolor="#222222", lw=.6, clip_on=False,
-                   transform=ax.get_xaxis_transform(), zorder=5)
-        ax.annotate("M", (u, 1.02), xycoords=("data", "axes fraction"), xytext=(5, 0), textcoords="offset points",
-                    fontsize=8.5, weight="bold", color=SIMILARITY_COLOR, va="bottom")
-    bar = ax.figure.colorbar(image, cax=cax)
-    bar.set_ticks([0, top / 2, top], labels=["0", f"{top / 2:.2f}", f"{top:.2f}"])
-    bar.ax.tick_params(labelsize=6.5)
-    bar.set_label(similarity_label(), fontsize=7.5)
+    # T and M in the free margin left of the curves, S above its square; a white halo keeps them clear of the lines.
+    halo = [patheffects.withStroke(linewidth=2.5, foreground="white")]
+    for index, text, color, offset, ha in ((travel_index, nt.symbol("travel_optimum"), TRAVEL_COLOR, (-7, -1), "right"),
+                                           (maximum_index, "M", SIMILARITY_COLOR, (-7, 1), "right"),
+                                           (state_index, nt.symbol("cell_state_optimum"), STATE_COLOR, (0, 7), "center")):
+        ax.annotate(text, (x[index], similarity[index]), xytext=offset, textcoords="offset points", ha=ha,
+                    va="center", fontsize=8.5, weight="bold", color=color, path_effects=halo, zorder=9)
+    order = np.argsort(x[wide.index])
+    ends, names, colors = [], [], []
+    for cell_type in WITHIN_TYPES:
+        color = palette.FATE[_fate(cell_type)]
+        ax.plot(x[wide.index][order], wide[cell_type].to_numpy()[order], color=color, lw=1.2, zorder=1.5)
+        ends.append(wide[cell_type].to_numpy()[order][-1])
+        names.append(f"{cell_type.replace('_', ' ')} ({counts[cell_type]})")
+        colors.append(color)
+    ends.append(similarity[np.argmax(x)])
+    names.append(f"All cells ({counts.sum()})")
+    colors.append(REFERENCE_COLOR)
+
+    # Direct labels beyond the right end (x = 1, the cell-state optimum), spread so they do not overlap.
+    fig = ax.figure
+    height = ax.get_position().height * fig.get_figheight()
+    gap = fontsize * 1.25 / 72 / height * np.ptp(ax.get_ylim())
+    placed = _spread(ends, gap, ax.get_ylim()[0] + gap / 3)
+    xmax = x.max()
+    ax.spines["bottom"].set_bounds(ax.get_xlim()[0], xmax)  # the leaders start where the axis ends
+    for end, y, name, color in zip(ends, placed, names, colors):
+        ax.plot([xmax, xmax + .035, xmax + .06], [end, y, y], color=color, lw=1.2, clip_on=False, zorder=1.5)
+        ax.text(xmax + .07, y, name, fontsize=fontsize, va="center", ha="left", color=palette.NEUTRAL["text"])
     return ax
 
 
@@ -836,20 +853,19 @@ def restricted_aggregate(ax, aggregate, endpoints):
     return ax
 
 
-def cell_type_figure(retention, within, *, size=(7.4, 7.9)):
+def cell_type_figure(retention, within, reference, *, size=(7.4, 8.6)):
     """Figure 5: lineage similarity by fate class along the front (A), each class's own front (B) and the cost of
     restricting assignments within cell types (C). Same data as released Figure 6, drawn in the v2 style
-    (2026-11-13)."""
+    (2026-11-13); A as lines over Figure 3A's curve since 2026-11-30. ``reference`` holds ``similarity_by_type``'s
+    arguments (``u``, ``similarity``, ``natural_u`` and the three sweep indices)."""
     fig = plt.figure(figsize=size)
-    grid = fig.add_gridspec(3, 1, height_ratios=(1., 1.75, 1.3), hspace=.5, left=.1, right=.97, top=.95,
-                            bottom=.12)
-    top = grid[0].subgridspec(1, 2, width_ratios=(1, .025), wspace=.03)
-    ax = fig.add_subplot(top[0])
-    ax_left = .21  # room for the fate labels and swatches
+    grid = fig.add_gridspec(3, 1, height_ratios=(1.65, 1.75, 1.1), hspace=.5, left=.1, right=.97, top=.96,
+                            bottom=.11)
+    ax = fig.add_subplot(grid[0])
     box = ax.get_position()
-    ax.set_position([ax_left, box.y0, box.x1 - ax_left, box.height])
-    similarity_heatmap(ax, fig.add_subplot(top[1]), retention)
-    _panel_letter(ax, "A", x=-(ax_left - .02) / (box.x1 - ax_left), y=1.04)
+    ax.set_position([box.x0, box.y0, .77 - box.x0, box.height])  # room on the right for the direct labels
+    similarity_by_type(ax, retention, **reference)
+    _panel_letter(ax, "A", x=-.075 * box.width / (.77 - box.x0), y=1.04)
 
     fronts, summary = within["fronts"], within["summary"].set_index("type")
     middle = grid[1].subgridspec(2, 3, hspace=.55, wspace=.3)

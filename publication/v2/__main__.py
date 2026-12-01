@@ -98,8 +98,13 @@ def figure6(out, manuscript=False):
 
 def figure5(out, t, manuscript=False):
     """Figure 5 page (cell types): lineage similarity by fate class (A), within-type fronts (B) and the type-restricted
-    aggregate (C), from the released cell-type caches, drawn in the v2 style like every other figure (2026-11-13)."""
-    a = save(panels.cell_type_figure(t.data.cell_type_retention, t.data.within_type), out, "fig5_cell_types_panels")
+    aggregate (C), from the released cell-type caches, drawn in the v2 style like every other figure (2026-11-13).
+    Since 2026-11-30, A draws one line per class over Figure 3A's curve, against the position u along the front."""
+    u, u_lineage = data.front_position(t)
+    reference = dict(u=u, similarity=t.retention, natural_u=u_lineage, travel_index=t.travel_optimum,
+                     state_index=t.state_optimum, maximum_index=t.maximum)
+    a = save(panels.cell_type_figure(t.data.cell_type_retention, t.data.within_type, reference), out,
+             "fig5_cell_types_panels")
     return page(out, "fig5_cell_types", "Figure 5", f"\\noindent\\includegraphics[width=\\textwidth]{{{a}}}",
                 manuscript=manuscript)
 

@@ -59,6 +59,27 @@ def terminal() -> Terminal:
                     tree_index=context.tree_index, lineage=context.lineage, retention=retention)
 
 
+def front_position(t: Terminal) -> tuple[np.ndarray, float]:
+    """Canonical position u of every sweep point on the pooled front (arc length from T in endpoint coordinates, 0 at
+    T and 1 at S) and the lineage's u_L, at its closest sampled front point P* (Figure 5A's axis, 2026-11-30).
+
+    u is measured on Figure 3A's displayed front and must equal the cell-type table's u (sweep points that repeat a
+    front point share it); u_L is the canonical table's whole-cohort row (P0) and must sit at the displayed P*."""
+    display = t.data.global_display
+    x, y = np.asarray(display["x"], float), np.asarray(display["y"], float)
+    from_t = np.arange(len(x))[::-1]  # the sweep runs from S (index 0) to T
+    steps = np.r_[0, np.hypot(np.diff(x[from_t]), np.diff(y[from_t]))]
+    u = np.empty_like(x)
+    u[from_t] = np.cumsum(steps) / steps.sum()
+    table = t.data.cell_type_retention.drop_duplicates("sweep_index")
+    np.testing.assert_allclose(u[table.sweep_index.to_numpy()], table.u.to_numpy(), atol=1e-12)
+    natural = np.asarray(display["natural"], float)
+    closest = int(np.argmin(np.hypot(x - natural[0], y - natural[1])))
+    u_lineage = float(t.data.canonical.set_index("subtree").at["P0", "u_lineage_lp"])
+    np.testing.assert_allclose(u[closest], u_lineage, atol=1e-12)
+    return u, u_lineage
+
+
 def tree_distance(tree_index, a, b):
     """Edges on the lineage path between cells ``a`` and ``b``."""
     if a == b:
