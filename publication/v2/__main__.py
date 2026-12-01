@@ -36,8 +36,8 @@ EXTERNAL = {"Fig1_overview.pdf": ROOT / "paper/FIGS/Fig1_overview.pdf",
 # Collaborator suggestion adopted for this candidate (2026-10-08); one-line switch in notation.py on adoption.
 NOTATION = dict(retention=dict(label="Lineage similarity"))
 # Figure 7 clouds sit side by side, so its labels are placed by hand (data coordinates).
-BRIGGSAE_LABELS = {"lineage": (.04, .49, "left", "top"), "first_cousin": (.19, .565, "left", "top"),
-                   "second_cousin": (.35, .645, "left", "top"), "third_cousin": (.60, .80, "left", "top")}
+BRIGGSAE_LABELS = {"lineage": (.045, .84, "left", "top"), "first_cousin": (.165, .925, "left", "top"),
+                   "second_cousin": (.26, 1.01, "left", "top"), "third_cousin": (.365, 1.075, "left", "top")}
 
 PREAMBLE = r"""\documentclass[10pt]{article}
 \usepackage[margin=0.55in]{geometry}

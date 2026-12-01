@@ -9,18 +9,21 @@ as its C. briggsae normalization reference.
 * **Travel.** Positions in µm (``cross_species_calibrated.CB_VOXEL_UM``: 0.44 µm per z slice, 0.09 µm
   per xy pixel). Each embryo's pairwise parent-child distances are divided by its natural total over the
   196 edges, and the two embryos are averaged (``cross_species_analysis.pool_matrices``).
-* **Cell state.** Cosine distance over 20 transcription factors ranked on the C. briggsae leaf profiles
-  alone (``expression_embedding/cross_species_rna_feature_ranking.py --species briggsae``), as the
-  C. elegans protein panel is ranked on C. elegans leaves.
+* **Cell state.** As for C. elegans protein: each transcription factor's RNA level is z-scored across all
+  1,063 C. briggsae profiles (``zscore``, the scaling of ``s3_zscore.csv``), and the distance is the cosine
+  distance over 20 factors ranked on those z-scores of the 444 C. briggsae leaves
+  (``expression_embedding/cross_species_rna_feature_ranking.py --species briggsae``), as the protein
+  panel is ranked on C. elegans leaves. Until 2026-11-30 evening (commit 6378b33, run
+  ``af16_196_um_20261130``) the distance used the stored RNA values and a panel ranked on log1p values.
 
 Sweeps, cousin and full-random nulls and the dense grid are ``cross_species_analysis.write_analysis``
 unchanged. ``validate_run`` replays every cached assignment. A reproduction gate first rebuilds the inputs
-with the cross-species panel and requires the 196-edge matrices, restricted to the 187 shared edges, and the
-normalization totals to equal the C. briggsae entries of the µm cross-species run exactly.
+with the cross-species panel on stored RNA values and requires the 196-edge matrices, restricted to the 187
+shared edges, and the normalization totals to equal the C. briggsae entries of the µm cross-species run exactly.
 
 Run from the repository root in the dev environment::
 
-    python -m terminal_pareto.briggsae_terminal --run-id af16_196_um_20261130
+    python -m terminal_pareto.briggsae_terminal --run-id af16_196_zscore_20261130
     python -m terminal_pareto.briggsae_terminal --verify-only
 """
 
@@ -43,11 +46,12 @@ from terminal_pareto.subtree_analysis import build_type_map
 ROOT = tcs.ROOT
 VERSION = "briggsae-terminal-v1"
 RUN_ROOT = ROOT / "terminal_pareto/output/runs/briggsae_terminal_v1"
-DEFAULT_RUN = "af16_196_um_20261130"
+DEFAULT_RUN = "af16_196_zscore_20261130"
 CONFIG = "cb_rna"
 EDGES = 196
 REPLICATES = ("210519ZZY0874p1", "210519ZZY0874p5")
-FEATURES = "expression_embedding/results/briggsae_rna_terminal/rna_selected_features.tsv"
+FEATURES = "expression_embedding/results/briggsae_rna_zscore/rna_selected_features.tsv"
+RNA_VALUES = ("zscore", "stored")
 LINEAGE = "data/cell_lineage.json"
 METADATA = "data/c_briggsae/yiming/metadata.csv"
 RNA = "data/c_briggsae/science.adu8249/c_briggsae_tf.csv"
@@ -61,12 +65,23 @@ def run_path(run_id):
     return RUN_ROOT / run_id
 
 
-def load_inputs(voxel=tcc.CB_VOXEL_UM, features=FEATURES):
+def zscore(frame):
+    """Each factor (column) z-scored across all profiled cells (sample s.d.), all-zero factors dropped: the
+    scaling of the C. elegans protein matrix (``protein_feature_select.ipynb`` cell 8, ``s3_zscore.csv``)."""
+    frame = frame.loc[:, ~(frame == 0).all(axis=0)]
+    return (frame - frame.mean()) / frame.std()
+
+
+def load_inputs(voxel=tcc.CB_VOXEL_UM, features=FEATURES, values="zscore"):
+    """``values``: "zscore" (Figure 7) or "stored" (the RNA table as it is; reproduction gate only)."""
+    if values not in RNA_VALUES:
+        raise ValueError(f"RNA values must be one of {RNA_VALUES}")
     scale = np.array([voxel["z"], voxel["xy"], voxel["xy"]], dtype=float)
     if not np.isfinite(scale).all() or (scale <= 0).any():
         raise ValueError("Voxel sizes must be positive")
     lineage = dl.load_json(str(ROOT / LINEAGE))
     rna, panel = dl.load_cb_rna(ROOT / RNA), dl.load_rna_sel(ROOT / features)
+    rna = zscore(rna) if values == "zscore" else rna
     metadata = pd.read_csv(ROOT / METADATA).set_index("ID")
     xyz, edges, tracking = {}, {}, []
     for replicate in REPLICATES:
@@ -107,7 +122,7 @@ def load_inputs(voxel=tcc.CB_VOXEL_UM, features=FEATURES):
     info = dict(version=VERSION, cohort_size=len(terms), parents=len({parent for _, parent in terms}),
         ordered_edges=terms, tracking=dict(cb=tracking), cb_voxel_um=dict(voxel),
         cb_z_per_xy=voxel["z"] / voxel["xy"], normalization_totals=totals,
-        features=dict(cb_rna=panel), rna_features=features,
+        features=dict(cb_rna=panel), rna_features=features, rna_values=values,
         sources={name: tcs.file_hash(ROOT / name) for name in sorted(set(sources))},
         limitations=[f"CB positions in um: {voxel['z']:g} um per z slice (metadata), {voxel['xy']:g} um per xy "
                      "pixel (lab); the AF16 nuclei span about half the z depth of the she-1 embryos",
@@ -121,13 +136,13 @@ def load_inputs(voxel=tcc.CB_VOXEL_UM, features=FEATURES):
 
 
 def reproduction_gate():
-    """With the cross-species panel, the 196-edge matrices restricted to the 187 shared edges, and the
-    normalization totals, must equal the C. briggsae entries of the µm cross-species run exactly."""
+    """With the cross-species panel on stored RNA values, the 196-edge matrices restricted to the 187 shared
+    edges, and the normalization totals, must equal the C. briggsae entries of the µm cross-species run exactly."""
     base = tcs.run_path(tcc.DEFAULT_RUN) / "analysis"
     record = json.loads((base / "provenance.json").read_text())
     if record["calibration"]["cb_voxel_um"] != tcc.CB_VOXEL_UM:
         raise ValueError("Reproduction gate: the cross-species run uses other voxel sizes")
-    inputs = load_inputs(features=tcc.FEATURES)
+    inputs = load_inputs(features=tcc.FEATURES, values="stored")
     for geometry in tcs.GEOMETRIES:
         if inputs.metadata["normalization_totals"][geometry] != record["normalization_totals"][geometry]["cb"]:
             raise ValueError(f"Reproduction gate: {geometry} normalization totals differ")
@@ -193,7 +208,8 @@ def validate_run(out, *, check_sources=True):
             np.testing.assert_allclose(pooled, arrays[f"{geometry}__{CONFIG}__travel"], rtol=1e-14, atol=1e-14)
     return dict(verified_assignments=count, verified_source_hashes=len(record["sources"]),
                 cohort_size=record["cohort_size"], analysis_id=record["analysis_id"],
-                cb_voxel_um=record["cb_voxel_um"], rna_features=record["rna_features"])
+                cb_voxel_um=record["cb_voxel_um"], rna_features=record["rna_features"],
+                rna_values=record.get("rna_values", "stored"))
 
 
 def main(argv=None):

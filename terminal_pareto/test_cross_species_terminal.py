@@ -100,6 +100,15 @@ class CalibratedInputsTests(unittest.TestCase):
 
 
 class BriggsaeTerminalTests(unittest.TestCase):
+    def test_rna_zscore_matches_the_protein_scaling_and_the_panel_ranking(self):
+        import pandas as pd
+        from expression_embedding import cross_species_rna_feature_ranking as ranking
+        frame = pd.DataFrame({"a": [0., 2., 4., 10.], "b": [1., 1., 3., 3.], "off": [0., 0., 0., 0.]})
+        expected = frame[["a", "b"]].T.apply(lambda x: (x - x.mean()) / x.std(), axis=1).T  # s3_zscore, cell 8
+        pd.testing.assert_frame_equal(briggsae.zscore(frame), expected)
+        rna = dl.load_cb_rna(briggsae.ROOT / briggsae.RNA)
+        pd.testing.assert_frame_equal(briggsae.zscore(rna), ranking.zscore(rna))
+
     @unittest.skipUnless((tcs.run_path(calibrated.DEFAULT_RUN) / "analysis/provenance.json").is_file(),
                          "µm cross-species run not present")
     def test_196_edges_restricted_to_the_shared_cohort_reproduce_the_um_run(self):
@@ -112,6 +121,7 @@ class BriggsaeTerminalTests(unittest.TestCase):
         self.assertEqual(report["cohort_size"], briggsae.EDGES)
         self.assertEqual(report["rna_features"], briggsae.FEATURES)
         self.assertEqual(report["cb_voxel_um"], calibrated.CB_VOXEL_UM)
+        self.assertEqual(report["rna_values"], "zscore")
         record = json.loads((briggsae.run_path(briggsae.DEFAULT_RUN) / "analysis/provenance.json").read_text())
         self.assertFalse([name for name in record["sources"] if "protein" in name or "c_elegans" in name])
 

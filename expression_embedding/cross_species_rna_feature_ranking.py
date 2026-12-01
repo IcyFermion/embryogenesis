@@ -25,11 +25,14 @@ cells of its training split) and requires the saved top 20 in order. Outputs
 go to ``results/cross_species_rna_terminal/``; the notebook's results stay
 as they are, because earlier runs hash them.
 
-``--species briggsae`` fits the same model on the *C. briggsae* leaf profiles
-alone (444 cells) and writes ``results/briggsae_rna_terminal/``: the panel of
-Figure 7 since it shows *C. briggsae* alone (2026-11-30), chosen from that
-species' data as the protein panel is from *C. elegans*'. Each species is
-scaled on its own, so its rows are the same as in the stacked matrix.
+``--species briggsae`` ranks the panel of Figure 7, which shows *C. briggsae*
+alone (2026-11-30), exactly as the *C. elegans* protein panel is ranked: each
+factor z-scored across all 1,063 *C. briggsae* profiles (``zscore``, the
+scaling of ``s3_zscore.csv``) and standardized, the same model fit on the 444
+*C. briggsae* leaves, the top 20 by largest |coefficient|. Figure 7 takes its
+cell-state distance on the same z-scores. It writes
+``results/briggsae_rna_zscore/``. (The first *C. briggsae*-only panel, of
+commit 6378b33, used the notebook's log1p and L2 scaling instead.)
 
 Run from the repository root::
 
@@ -64,7 +67,7 @@ ELEGANS_PATH = RNA_DIR / "c_elegans_tf.csv"
 BRIGGSAE_PATH = RNA_DIR / "c_briggsae_tf.csv"
 OLD_SELECTION = BUNDLE_DIR / "results" / "cross_species_rna_linear" / "rna_selected_features.tsv"
 RUN_DIRS = {"both": BUNDLE_DIR / "results" / "cross_species_rna_terminal",
-            "briggsae": BUNDLE_DIR / "results" / "briggsae_rna_terminal"}
+            "briggsae": BUNDLE_DIR / "results" / "briggsae_rna_zscore"}
 SPECIES_ROWS = {"both": (0, 1), "briggsae": (1,)}
 K_SELECT = 20
 C_VALUE = 1.0
@@ -90,6 +93,21 @@ def profiles():
     names = np.array([map_names(n) for n in list(elegans.index) + list(briggsae.index)])
     species = np.array([0] * len(elegans) + [1] * len(briggsae))
     return np.vstack(blocks), names, species, np.array(genes), list(elegans.index)
+
+
+def zscore(frame):
+    """Each factor (column) z-scored across all profiled cells (sample s.d.), all-zero factors dropped: the
+    scaling of the C. elegans protein matrix (``protein_feature_select.ipynb`` cell 8, ``s3_zscore.csv``)."""
+    frame = frame.loc[:, ~(frame == 0).all(axis=0)]
+    return (frame - frame.mean()) / frame.std()
+
+
+def briggsae_profiles():
+    """C. briggsae profiles scaled as ``elegans_protein_feature_ranking`` scales the protein: z-scores, then
+    standardized."""
+    frame = zscore(pd.read_csv(BRIGGSAE_PATH, index_col=0).T)
+    names = np.array([map_names(n) for n in frame.index])
+    return StandardScaler().fit_transform(frame.to_numpy(np.float64)), names, np.ones(len(names), int), np.array(frame.columns)
 
 
 def notebook_mask(names, species, elegans_cells, terminals, descendants, types, classes):
@@ -151,6 +169,12 @@ def fit_ranking(mode="both"):
     if regenerated != saved:
         raise ValueError(f"Reproduction gate failed: the notebook's top 20 is {saved}, re-fit gives {regenerated}")
 
+    stacked_leaf = np.array([n in types for n in names])
+    notebook_profiles = dict(total=int(old_mask.sum()), internal=int((old_mask & ~stacked_leaf).sum()),
+                             leaves=int((old_mask & stacked_leaf).sum()))
+    per_species = int((species == 0).sum())
+    if mode == "briggsae":
+        X, names, species, genes = briggsae_profiles()
     leaf = np.array([n in types for n in names]) & np.isin(species, SPECIES_ROWS[mode])
     index = {c: i for i, c in enumerate(classes)}
     y = np.array([index[types[n]] if n in types else -1 for n in names])
@@ -158,12 +182,12 @@ def fit_ranking(mode="both"):
     accuracy, spread = cross_validated_accuracy(X[leaf], y[leaf], names[leaf])
     counts = pd.Series(y[leaf]).value_counts()
     selected = table["tf"].head(K_SELECT).tolist()
-    old_profiles = int(old_mask.sum())
     info = dict(
-        species=mode, genes=int(len(genes)), profiles_per_species=int((species == 0).sum()),
+        species=mode, scaling=("log1p, unit L2 per profile, standardized per species" if mode == "both"
+                               else "z-scored per factor across all profiles, standardized"),
+        genes=int(len(genes)), profiles_per_species=per_species,
         leaf_profiles=dict(elegans=int((leaf & (species == 0)).sum()), briggsae=int((leaf & (species == 1)).sum())),
-        notebook_training_profiles=dict(total=old_profiles,
-                                        internal=int((old_mask & ~leaf).sum()), leaves=int((old_mask & leaf).sum())),
+        notebook_training_profiles=notebook_profiles,
         classes=fitted, class_counts={classes[i]: int(n) for i, n in counts.items()},
         cv_accuracy_mean=accuracy, cv_accuracy_sd=spread, cv_folds=FOLDS, cv_groups="cell (both species in one fold)" if mode == "both" else "cell",
         majority_baseline=float(counts.max() / counts.sum()),

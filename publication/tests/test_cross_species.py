@@ -41,7 +41,8 @@ class BriggsaeFigure7Input(unittest.TestCase):
         self.assertEqual((data.edges, data.configs, len(data.metrics)), (196, ("cb_rna",), 2))
         self.assertEqual(data.caption["parents"], 124)
         self.assertEqual(set(data.clouds.config), {"cb_rna"})
-        self.assertIn("briggsae_rna_terminal", data.validation["rna_features"])
+        self.assertIn("briggsae_rna_zscore", data.validation["rna_features"])
+        self.assertEqual(data.validation["rna_values"], "zscore")
 
 
 class CrossSpeciesSlice(unittest.TestCase):

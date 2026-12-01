@@ -92,8 +92,8 @@ def briggsae(run=tbt.DEFAULT_RUN) -> FrontComparisonInput:
     """C. briggsae alone on its 196 terminal edges (Figure 7 since 2026-11-30); cosine molecular distance.
 
     The run of ``briggsae_terminal``: every terminal edge whose cells are tracked in both AF16 embryos and have
-    RNA profiles, positions in µm, and the RNA panel ranked on C. briggsae leaves alone; nothing is matched to
-    C. elegans.
+    RNA profiles, positions in µm, RNA z-scored per factor and its panel ranked on C. briggsae leaves alone, as
+    for C. elegans protein; nothing is matched to C. elegans.
     """
     run = Path(run) if isinstance(run, Path) else tbt.run_path(run)
     if not (run / "analysis/provenance.json").is_file():

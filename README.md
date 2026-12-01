@@ -35,7 +35,7 @@ force reuse.
 | Analysis | Run | Scope |
 |---|---|---|
 | Terminal primary | `terminal_pareto/output/runs/pooled_tracking_v1/migration_candidate_20260920` | 275 edges; 42 subtrees in the caches, 18 of at least 24 cells shown |
-| *C. briggsae* terminal | `terminal_pareto/output/runs/briggsae_terminal_v1/af16_196_um_20261130` | 196 edges, *C. briggsae* alone (Figure 7, since 2026-11-30) |
+| *C. briggsae* terminal | `terminal_pareto/output/runs/briggsae_terminal_v1/af16_196_zscore_20261130` | 196 edges, *C. briggsae* alone, z-scored RNA (Figure 7, since 2026-11-30) |
 | Terminal cross-species | `terminal_pareto/output/runs/cross_species_terminal_v1/pooled_comparison_um_20261130` | 187 matched edges, *C. briggsae* in µm (backlog cross-species figures; `pooled_comparison_20260930` before 2026-11-30) |
 | Cell-state representation | `terminal_pareto/output/runs/representation_criteria_v1/criteria_metric_20261014` | Figure S2 |
 | Subtree checks (Track D) | `terminal_pareto/output/runs/subtree_symmetry_v1/` `compare_20261015`, `apoptosis_20261019`, `apoptosis_subtrees_20261021`, `apoptosis_single_20261022` | Figure 4 and its ABplp note |
