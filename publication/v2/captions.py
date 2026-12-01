@@ -20,8 +20,9 @@ and S1 (released S3, four tracking geometries), unchanged; they moved here on
 2026-11-13, when both figures were redrawn in the v2 style. Figure 5A became lines
 over Figure 3A's curve on 2026-11-30 (it was a heat map over u), and its (A) sentence
 was rewritten to match.
-``BACKLOG`` holds the caption of the backlog page 7B-C (C. briggsae counterparts
-of Figures 3A and 6B, the former 8B-C).
+``BACKLOG`` holds the captions of the backlog pages 7B-C (C. briggsae counterparts
+of Figures 3A and 6B, the former 8B-C) and of the Figure 5 version that ``FIGURE5_PANEL_D``
+does not choose (with or without panel D).
 Counts are those of the released analyses; Figure 3's values were checked against the cached global sweep.
 """
 
@@ -187,11 +188,21 @@ resolved front, so C starts at layer 4. The distance axis is shared with Figure~
 uses the 187 matched cells, a z slice as one pixel and the notebook RNA panel on stored RNA values."""
 
 
-def figure5() -> str:
+# Figure 5's panel D (2026-11-30): the largest saving below the natural lineage with any parent slot and within fate
+# classes, beside C (whose printed penalties were dropped). The author wants it but it awaits the supervisor, so it
+# is the set's reserve page (backlog/fig5_cell_types_alternative); True makes it the main Figure 5 and the
+# three-panel version the reserve page.
+FIGURE5_PANEL_D = False
+
+
+def figure5(panel_d: bool | None = None) -> str:
     """Released caption of the cell-type figure (released Figure 6); (A) rewritten on 2026-11-30 for the line panel,
-    (B) and (C) rewritten the same day to say what the panels show (the Overleaf wording, author-edited)."""
+    (B) and (C) rewritten the same day to say what the panels show (the Overleaf wording, author-edited). With
+    ``panel_d`` (default ``FIGURE5_PANEL_D``), D follows C. C's sentence on its printed penalties went with them
+    (2026-11-30)."""
+    panel_d = FIGURE5_PANEL_D if panel_d is None else panel_d
     m = _symbols()
-    return rf"""\textbf{{Terminal fates differ in retained lineage structure and in
+    head = rf"""\textbf{{Terminal fates differ in retained lineage structure and in
 the cost of type restriction under pooled travel.}} \textbf{{(A)}} Lineage
 similarity of each fate class in B along the pooled unrestricted front, against
 canonical position {m['canonical_position']} (Figure~4). The black curve is Figure~3A's lineage similarity over
@@ -214,10 +225,22 @@ parent slots only with cells of the same fate class, as in B; at each weight
 five classes of at most 4 cells. Both fronts are drawn in the unrestricted
 front's coordinates (Figure~1D), with squares at each front's two optima.
 Because every restricted assignment is also an assignment allowed in the
-unrestricted setting, the purple front never lies below the black one.
-Restriction raises the lowest attainable travel cost by 1.97 and the lowest
-attainable cell-state cost by 15.10 standard deviations of the first-cousin
-shuffle (panel text)."""
+unrestricted setting, the purple front never lies below the black one."""
+    if not panel_d:
+        return head
+    return head + r"""
+\textbf{(D)} The largest saving below the natural lineage's cost, in standard
+deviations of the first-cousin shuffle: with any parent slot (black; the optima
+of the black front in C) and within fate classes (purple; the optima of the
+purple front), drawn as a share of the black. Within fate classes, travel can be
+lowered by only 0.27 of the 2.23 possible (12\%), but cell state by 24.4 of 39.5
+(62\%): almost all of the travel saving along the unrestricted front requires
+terminal cells to take parent slots of other fate classes."""
+
+
+def figure5_alternative() -> str:
+    """Reserve page of the set: Figure 5 in the version ``FIGURE5_PANEL_D`` does not choose."""
+    return figure5(not FIGURE5_PANEL_D)
 
 
 def figure_s1() -> str:
@@ -245,4 +268,4 @@ improved held-out travel in only 2 of 12 settings."""
 AGREED = {"6": figure6}
 DRAFT = {"1": figure1, "2": figure2, "3": figure3, "4": figure4, "7": figure7, "S2": figure_s2}
 RELEASED = {"5": figure5, "S1": figure_s1}
-BACKLOG = {"7B-C": backlog_figure7bc}
+BACKLOG = {"7B-C": backlog_figure7bc, "5": figure5_alternative}

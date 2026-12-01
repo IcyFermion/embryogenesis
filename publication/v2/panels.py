@@ -843,7 +843,8 @@ def within_type_front(ax, front, n, cell_type):
 
 
 def restricted_aggregate(ax, aggregate, endpoints):
-    """Figure 5C: the unrestricted front and the front restricted within cell type, in unrestricted coordinates."""
+    """Figure 5C: the unrestricted front and the front restricted within cell type, in unrestricted coordinates.
+    Its printed endpoint penalties were dropped on 2026-11-30 (author): D, when shown, gives the savings instead."""
     for prefix, color, label in (("global", FRONT_COLOR, "Unrestricted front"),
                                  ("restricted", RESTRICTED_COLOR, "Assignments restricted within cell type")):
         x, y = aggregate[f"{prefix}_endpoint_travel"], aggregate[f"{prefix}_endpoint_state"]
@@ -851,19 +852,44 @@ def restricted_aggregate(ax, aggregate, endpoints):
         _optima(ax, (x.iloc[-1], y.iloc[-1]), (x.iloc[0], y.iloc[0]), edge=color)
     ax.scatter(endpoints["endpoint_natural_travel"], endpoints["endpoint_natural_state"], marker="X", s=70,
                color=LINEAGE_RED, edgecolor="white", lw=.6, zorder=8)
-    ax.text(.985, .5, f"Endpoint penalty of type restriction:\ntravel +{endpoints['travel_penalty_sigma']:.2f} SD, "
-            f"cell state +{endpoints['state_penalty_sigma']:.2f} SD\n(global first-cousin null SD)",
-            transform=ax.transAxes, ha="right", va="center", fontsize=7, color=palette.NEUTRAL["muted"])
     ax.set_xlabel(AXIS[0])
     ax.set_ylabel(AXIS[1])
     return ax
 
 
-def cell_type_figure(retention, within, reference, *, size=(7.4, 8.6)):
+def restriction_savings(ax, endpoints, *, fontsize=7):
+    """Figure 5D (2026-11-30, ``captions.FIGURE5_PANEL_D``): the largest saving below the natural lineage
+    in travel and in cell state, with any parent slot (black, 100%) and within fate classes (purple, its share), so
+    that restriction removing most of the travel saving reads at a glance. Labels give the savings in standard
+    deviations of the whole-cohort first-cousin shuffle."""
+    rows = (("Travel", "travel", "{:.2f}"), ("Cell state", "state", "{:.1f}"))
+    for k, (label, key, fmt) in enumerate(rows):
+        full, kept = endpoints[f"global_{key}_reduction_sigma"], endpoints[f"restricted_{key}_reduction_sigma"]
+        if not 0 <= kept <= full:
+            raise ValueError(f"Figure 5D: {key} saving within fate classes outside [0, unrestricted]")
+        share = 100 * kept / full
+        y = len(rows) - 1 - k
+        ax.barh(y + .2, 100, height=.36, color=FRONT_COLOR)
+        ax.barh(y - .2, share, height=.36, color=RESTRICTED_COLOR)
+        ax.text(97, y + .2, f"{fmt.format(full)} SD", ha="right", va="center", fontsize=fontsize, color="white")
+        ax.text(share + 3, y - .2, f"{fmt.format(kept)} SD ({share:.0f}%)", ha="left", va="center", fontsize=fontsize,
+                color=palette.NEUTRAL["text"])
+    ax.set_yticks(range(len(rows)), [label for label, _, _ in rows][::-1])
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(-.65, len(rows) - .35)
+    ax.set_xticks([0, 50, 100], ["0", "50%", "100%"])
+    ax.set_xlabel("Largest saving below the lineage,\nshare of the unrestricted saving", fontsize=7.5)
+    return ax
+
+
+def cell_type_figure(retention, within, reference, *, panel_d=False, size=(7.4, 8.6)):
     """Figure 5: lineage similarity by fate class along the front (A), each class's own front (B) and the cost of
     restricting assignments within cell types (C). Same data as released Figure 6, drawn in the v2 style
     (2026-11-13); A as lines over Figure 3A's curve since 2026-11-30. ``reference`` holds ``similarity_by_type``'s
-    arguments (``u``, ``similarity``, ``natural_u`` and the three sweep indices)."""
+    arguments (``u``, ``similarity``, ``natural_u`` and the three sweep indices). ``panel_d`` adds D, the savings
+    within fate classes, beside C (``captions.FIGURE5_PANEL_D``)."""
     fig = plt.figure(figsize=size)
     grid = fig.add_gridspec(3, 1, height_ratios=(1.65, 1.75, 1.1), hspace=.5, left=.1, right=.97, top=.96,
                             bottom=.11)
@@ -884,9 +910,14 @@ def cell_type_figure(retention, within, reference, *, size=(7.4, 8.6)):
             ax.set_ylabel(AXIS[1], fontsize=7.5)
     _panel_letter(axes[0], "B", y=1.08, fig_x=LETTER_X)
 
-    ax = fig.add_subplot(grid[2])
+    bottom = grid[2].subgridspec(1, 2, width_ratios=(1.75, 1), wspace=.3) if panel_d else None
+    ax = fig.add_subplot(bottom[0] if panel_d else grid[2])
     restricted_aggregate(ax, within["aggregate"], within["endpoints"])
     _panel_letter(ax, "C", y=1.04, fig_x=LETTER_X)
+    if panel_d:
+        ax = fig.add_subplot(bottom[1])
+        restriction_savings(ax, within["endpoints"])
+        _panel_letter(ax, "D", x=-.3, y=1.04)
     handles = [Line2D([], [], color=FRONT_COLOR, lw=1.7, label="Unrestricted front"),
                Line2D([], [], color=RESTRICTED_COLOR, lw=1.7, label="Restricted within cell type"),
                Line2D([], [], marker="X", ls="", color=LINEAGE_RED, markersize=7, label="C. elegans lineage"),

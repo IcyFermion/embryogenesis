@@ -16,6 +16,16 @@ figure numbers are the v1 numbering; the set's numbers are given where a figure 
   187 cells CE RNA gives d_LP 0.23 at layer 6 against 0.075, and the weaker *C. briggsae*
   tracking (z above all) makes the difference hard to claim.
 
+- **Figure 5 with panel D** (`backlog/fig5_cell_types_alternative`), with its caption. D shows the
+  largest saving below the natural lineage with any parent slot and within fate classes: travel
+  0.27 of 2.23 first-cousin SD (12%), cell state 24.4 of 39.5 (62%), so almost all of the front's
+  travel saving needs cells to take parent slots of other fate classes. C's printed endpoint
+  penalties (+1.97, +15.10 SD), which read as if restriction cost little travel, were dropped
+  from both versions the same day. The author wants D; it awaits the supervisor (2026-11-30). To switch, set
+  `FIGURE5_PANEL_D = True` in `publication/v2/captions.py`, rebuild, assemble and promote a set,
+  then upload its `fig5_cell_types_panel.pdf` to Overleaf and paste the caption's (D); the
+  three-panel version becomes this reserve page.
+
 ## Released figures not in the set
 
 `python -m publication build --family FAMILY --output-dir publication/output/candidates/NAME`

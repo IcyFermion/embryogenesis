@@ -96,21 +96,40 @@ def figure6(out, manuscript=False):
         manuscript=manuscript)
 
 
+def figure5_claims(endpoints, panel_d):
+    """Numbers a Figure 5 caption states, as it prints them: D's savings and shares (none without D)."""
+    claims = []
+    if not panel_d:
+        return claims
+    for key, fmt in (("travel", "{:.2f}"), ("state", "{:.1f}")):
+        full, kept = endpoints[f"global_{key}_reduction_sigma"], endpoints[f"restricted_{key}_reduction_sigma"]
+        claims += [fmt.format(full), fmt.format(kept), f"{100 * kept / full:.0f}\\%"]
+    return claims
+
+
 def figure5(out, t, manuscript=False):
     """Figure 5 page (cell types): lineage similarity by fate class (A), within-type fronts (B) and the type-restricted
     aggregate (C), from the released cell-type caches, drawn in the v2 style like every other figure (2026-11-13).
-    Since 2026-11-30, A draws one line per class over Figure 3A's curve, against the position u along the front."""
+    Since 2026-11-30, A draws one line per class over Figure 3A's curve, against the position u along the front.
+    Also writes the version ``captions.FIGURE5_PANEL_D`` does not choose (with or without D, the savings within fate
+    classes) as a backlog page. Returns the stems of both pages."""
     endpoints = t.data.within_type["endpoints"]
-    for key in ("travel_penalty_sigma", "state_penalty_sigma"):  # the caption states both penalties of C
-        if f"{endpoints[key]:.2f}" not in captions.figure5():
-            raise ValueError(f"Figure 5 caption no longer states {key} = {endpoints[key]:.2f}")
     u, u_lineage = data.front_position(t)
     reference = dict(u=u, similarity=t.retention, natural_u=u_lineage, travel_index=t.travel_optimum,
                      state_index=t.state_optimum, maximum_index=t.maximum)
-    a = save(panels.cell_type_figure(t.data.cell_type_retention, t.data.within_type, reference), out,
-             "fig5_cell_types_panels")
-    return page(out, "fig5_cell_types", "Figure 5", f"\\noindent\\includegraphics[width=\\textwidth]{{{a}}}",
-                manuscript=manuscript)
+    stems = []
+    for panel_d, stem, title, note in (
+            (captions.FIGURE5_PANEL_D, "fig5_cell_types", "Figure 5", "Draft layout; caption to follow."),
+            (not captions.FIGURE5_PANEL_D, "backlog_fig5_cell_types_alternative", "Backlog: Figure 5, alternative",
+             "Kept in reserve: " + ("with" if not captions.FIGURE5_PANEL_D else "without") + " panel D.")):
+        caption = captions.figure5(panel_d)
+        if missing := [claim for claim in figure5_claims(endpoints, panel_d) if claim not in caption]:
+            raise ValueError(f"Figure 5 caption ({'with' if panel_d else 'without'} D) no longer states {missing}")
+        a = save(panels.cell_type_figure(t.data.cell_type_retention, t.data.within_type, reference, panel_d=panel_d),
+                 out, f"{stem}_panels")
+        stems.append(page(out, stem, title, f"\\noindent\\includegraphics[width=\\textwidth]{{{a}}}", note=note,
+                          manuscript=manuscript))
+    return tuple(stems)
 
 
 def figure_s1(out, t, manuscript=False):
@@ -227,7 +246,7 @@ def build(out: Path, manuscript=False):
     figures["fig4"] = page(out, "fig4_subtrees", "Figure 4",
         f"\\noindent\\includegraphics[width=\\textwidth]{{{a}}}", manuscript=manuscript)
 
-    figures["fig5"] = figure5(out, t, manuscript=manuscript)
+    figures["fig5"], fig5_alternative = figure5(out, t, manuscript=manuscript)
     figures["figS1"] = figure_s1(out, t, manuscript=manuscript)
     figures["figS2"] = figure_s2(out, manuscript=manuscript)
     figures["fig6"] = figure6(out, manuscript=manuscript)
@@ -240,7 +259,7 @@ def build(out: Path, manuscript=False):
         note="Authors' files, unchanged: B-C still read \\emph{expression}.", manuscript=manuscript)
     palette_sheet = save(palette.sheet(), out, "palette")
     record = dict(figures=dict(sorted(figures.items(), key=lambda kv: figure_order(kv[0]))),
-                  table1=table1(out, t), backlog=dict(fig7BC=backlog), notation=NOTATION,
+                  table1=table1(out, t), backlog=dict(fig7BC=backlog, fig5=fig5_alternative), notation=NOTATION,
                   manuscript=manuscript, palette=palette_sheet, palette_groups=palette.GROUPS,
                   main_text_notes=dict(tracking_front_distance=data.tracking_front_distances(t)),
                   external={name: sha256(out / name) for name in EXTERNAL}, sources=presentation_sources(),

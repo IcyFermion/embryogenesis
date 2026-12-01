@@ -11,7 +11,7 @@ Numbering of 2026-11-10: main Figures 1-7 (1 schematics, 2 terminal front, 3 lin
 tracking geometries), S2 (cell-state features) and Table 1. Captions come from
 ``publication.v2.captions``: agreed, drafts in the v1 style awaiting review, or the released captions
 of Figure 5 and S1 carried over unchanged. ``backlog/`` holds the v2 page 7B-C (C. briggsae against
-C. elegans); every other figure kept as a backup is recorded, with its command, in
+C. elegans) and the Figure 5 version that ``captions.FIGURE5_PANEL_D`` does not choose; every other figure kept as a backup is recorded, with its command, in
 ``publication/BACKLOG.md``.
 
 Every wrapper is compiled here. Each must give one page, print its own number (read from the
@@ -58,8 +58,17 @@ HISTORY = "history.json"  # promotions, oldest first
 MAIN = {"1": "fig1_overview", "2": "fig2_terminal_pareto", "3": "fig3_lineage_similarity", "4": "fig4_subtrees",
         "5": "fig5_cell_types", "6": "fig6_full_tree_layers", "7": "fig7_briggsae",
         "S1": "figS1_tracking_robustness", "S2": "figS2_cell_state_features"}
-# v2 pages kept in reserve (author, 2026-11-10): number printed -> (v2 build stem, stem in backlog/).
-BACKLOG_V2 = {"7B--C": ("backlog_fig7BC_briggsae_counterparts", "fig7BC_briggsae_counterparts")}
+# v2 pages kept in reserve: number printed -> (v2 build stem, stem in backlog/, note for the set's README).
+BACKLOG_V2 = {
+    "7B--C": ("backlog_fig7BC_briggsae_counterparts", "fig7BC_briggsae_counterparts",
+              "C. briggsae counterparts of Figures 3A and 6B (the former 8B-C), with its caption. Moved out of Figure 7 "
+              "on 2026-11-10: the gaps in data resolution between the two species make these comparisons hard to "
+              "justify; kept for reviewers."),
+    "5": ("backlog_fig5_cell_types_alternative", "fig5_cell_types_alternative",
+          "the version of Figure 5 that `captions.FIGURE5_PANEL_D` does not choose, with its caption: with panel D "
+          "(the largest saving below the natural lineage, with any parent slot and within fate classes) beside C, "
+          "or without it. The author wants D, which awaits the supervisor (2026-11-30)."),
+}
 TABLE1 = "table1_subtree_statistics"
 TABLE1_LABEL = "tab:ce_subtree_statistics"
 # The main figure fills the text width and at most 70% of the text height, so its caption fits on the page.
@@ -173,7 +182,7 @@ def assemble(v2_build: Path, out: Path) -> dict:
     built = {Path(p).stem for p in record["figures"].values()} | {Path(record.get("table1", "")).stem}
     if missing := sorted({*MAIN.values(), TABLE1} - built):
         raise ValueError(f"{v2_build} does not hold {missing}; rebuild it")
-    if sorted(stem for stem, _ in BACKLOG_V2.values()) != sorted(Path(p).stem for p in record.get("backlog", {}).values()):
+    if sorted(stem for stem, _, _ in BACKLOG_V2.values()) != sorted(Path(p).stem for p in record.get("backlog", {}).values()):
         raise ValueError(f"{v2_build} does not hold the backlog pages {sorted(BACKLOG_V2)}; rebuild it")
     if "sources" not in record:
         raise ValueError(f"{v2_build} records no presentation sources; rebuild it")
@@ -201,7 +210,7 @@ def assemble(v2_build: Path, out: Path) -> dict:
     backlog.mkdir()
     reserved = {number: main_figure(v2_build, backlog, number, stem, reserve[number.replace("--", "-")], "backlog",
                                     source=source)
-                for number, (source, stem) in BACKLOG_V2.items()}
+                for number, (source, stem, _) in BACKLOG_V2.items()}
 
     pages = [f"{figures[n]['stem']}.pdf" for n in figures] + [f"{TABLE1}.pdf"]
     (out / "review.tex").write_text(REVIEW + "".join(f"\\includepdf[pages=-]{{{p}}}\n" for p in pages)
@@ -241,10 +250,7 @@ def assemble(v2_build: Path, out: Path) -> dict:
         "- Table 1 keeps the released caption, now citing Figure 4; its column header and caption still say maximum "
         "edge retention, which the figures call lineage similarity.", "",
         "## Backlog (kept in reserve, not in review.pdf)", "",
-        *(f"- `backlog/{f['stem']}.tex`: Figure {n.replace('--', '-')}, C. briggsae counterparts of Figures 3A and 6B "
-          "(the former 8B-C), with its caption. Moved out of Figure 7 on 2026-11-10: the gaps in data resolution "
-          "between the two species make these comparisons hard to justify; kept for reviewers."
-          for n, f in reserved.items()),
+        *(f"- `backlog/{f['stem']}.tex`: Figure {n.replace('--', '-')}, {BACKLOG_V2[n][2]}" for n, f in reserved.items()),
         "- Every other figure kept as a backup (released figures not placed here, sketches, reserve notes) is "
         "recorded with its regeneration command in `publication/BACKLOG.md`.", "",
     ]

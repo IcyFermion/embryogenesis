@@ -117,7 +117,9 @@ awaiting the author's review; Figures 5 and S1, redrawn in the v2 style on
 2026-11-13, keep the released captions. Figure 5A has been one line per fate class
 over Figure 3A's curve (all cells, in black) since 2026-11-30, still against u (where
 the stretch from T to M stays readable), replacing the heat map. Its caption's (A)-(C) were rewritten on
-2026-11-30 and match Overleaf (the build checks the two penalties that (C) states).
+2026-11-30; C's printed endpoint penalties were dropped the same day.
+A version with panel D (savings within fate classes) waits in the set's `backlog/`
+(`captions.FIGURE5_PANEL_D`; [`BACKLOG.md`](BACKLOG.md)).
 Figure 1 is the authors' file and bypasses
 `notation.py`: panels B-C read "expression" and 1D writes d_LP*, which need a
 manual fix. The new name for maximum edge retention is pending (below). Five
