@@ -188,7 +188,8 @@ uses the 187 matched cells, a z slice as one pixel and the notebook RNA panel on
 
 
 def figure5() -> str:
-    """Released caption of the cell-type figure (released Figure 6); (A) rewritten on 2026-11-30 for the line panel."""
+    """Released caption of the cell-type figure (released Figure 6); (A) rewritten on 2026-11-30 for the line panel,
+    (B) and (C) rewritten the same day to say what the panels show (the Overleaf wording, author-edited)."""
     m = _symbols()
     return rf"""\textbf{{Terminal fates differ in retained lineage structure and in
 the cost of type restriction under pooled travel.}} \textbf{{(A)}} Lineage
@@ -198,13 +199,25 @@ all 275 terminal cells: the cell-weighted mean of the classes, including 12
 cells in classes of at most 4 cells. Squares mark {m['travel_optimum']} and {m['cell_state_optimum']} and the
 circle the maximum-similarity assignment M; the red cross marks the natural
 lineage (similarity 1) at the position of its closest front point {m['closest_point']}.
-\textbf{{(B)}} Separate within-type shape comparisons use
-each type's own endpoint spans. All six displayed types have valid endpoint
-spans; degenerate small-type cases remain explicitly flagged in the numerical
-cache. \textbf{{(C)}} The type-restricted
-and unrestricted aggregate fronts share the unrestricted pooled endpoint
-reference, so their performance difference remains visible. Endpoint
-penalties are also reported in the interpretable global null-SD units."""
+\textbf{{(B)}} The front of each fate class on its own: only that class's terminal
+cells are reassigned, among the parent slots they hold in the natural lineage.
+Each panel uses its class's own coordinates, with the class's travel optimum at
+\((0,1)\) and its cell-state optimum at \((1,0)\) (as in Figure~1D), so the panels
+compare the shapes of the fronts and where the natural lineage (red cross) lies
+relative to them, not their costs. Titles give the number of terminal cells. The
+five classes of at most 4 cells are not shown; they are included in A and C.
+\textbf{{(C)}} The cost of keeping each terminal cell within its fate class.
+Black: the unrestricted front of Figure~2A, on which a terminal cell may take the
+parent slot of any other. Purple: the front when terminal cells may exchange
+parent slots only with cells of the same fate class, as in B; at each weight
+\(\alpha\) it adds up the optimal assignments of the six classes in B and of the
+five classes of at most 4 cells. Both fronts are drawn in the unrestricted
+front's coordinates (Figure~1D), with squares at each front's two optima.
+Because every restricted assignment is also an assignment allowed in the
+unrestricted setting, the purple front never lies below the black one.
+Restriction raises the lowest attainable travel cost by 1.97 and the lowest
+attainable cell-state cost by 15.10 standard deviations of the first-cousin
+shuffle (panel text)."""
 
 
 def figure_s1() -> str:

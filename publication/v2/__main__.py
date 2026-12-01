@@ -27,7 +27,7 @@ import numpy as np
 from publication import notation as nt
 from publication import palette, provenance, tables
 from publication.provenance import sha256
-from publication.v2 import data, panels
+from publication.v2 import captions, data, panels
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = Path(__file__).resolve().parent / "assets"
@@ -100,6 +100,10 @@ def figure5(out, t, manuscript=False):
     """Figure 5 page (cell types): lineage similarity by fate class (A), within-type fronts (B) and the type-restricted
     aggregate (C), from the released cell-type caches, drawn in the v2 style like every other figure (2026-11-13).
     Since 2026-11-30, A draws one line per class over Figure 3A's curve, against the position u along the front."""
+    endpoints = t.data.within_type["endpoints"]
+    for key in ("travel_penalty_sigma", "state_penalty_sigma"):  # the caption states both penalties of C
+        if f"{endpoints[key]:.2f}" not in captions.figure5():
+            raise ValueError(f"Figure 5 caption no longer states {key} = {endpoints[key]:.2f}")
     u, u_lineage = data.front_position(t)
     reference = dict(u=u, similarity=t.retention, natural_u=u_lineage, travel_index=t.travel_optimum,
                      state_index=t.state_optimum, maximum_index=t.maximum)
