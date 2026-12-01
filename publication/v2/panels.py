@@ -9,7 +9,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker
-from matplotlib import patheffects
+from matplotlib import patheffects, transforms
 from matplotlib.colors import Normalize
 from matplotlib.lines import Line2D
 from matplotlib.patches import PathPatch, Wedge
@@ -611,8 +611,13 @@ def _reporter_labels(proteins):
     return [f"{g} ({p.split('_', 1)[1]})" if genes.count(g) > 1 else g for g, p in zip(genes, proteins)]
 
 
-def _panel_letter(ax, letter, x=-.16, y=1.06):
-    ax.text(x, y, letter, transform=ax.transAxes, fontsize=11, weight="bold", va="bottom", ha="left")
+def _panel_letter(ax, letter, x=-.16, y=1.06, *, fig_x=None):
+    """Bold panel letter at (x, y) in axes fraction or, with ``fig_x``, at that figure-fraction x, so the letters of
+    panels with different left edges share one column."""
+    transform = ax.transAxes if fig_x is None else transforms.blended_transform_factory(ax.figure.transFigure,
+                                                                                         ax.transAxes)
+    ax.text(x if fig_x is None else fig_x, y, letter, transform=transform, fontsize=11, weight="bold", va="bottom",
+            ha="left")
 
 
 def feature_figure(fs, *, size=(7.4, 6.3)):
@@ -700,7 +705,7 @@ def feature_figure(fs, *, size=(7.4, 6.3)):
     ax.axhline(0, color=palette.NEUTRAL["reference"], lw=.6)
     ax.set_xticks(range(len(order) + 1), [label for _, label in order] + ["Random 20\n(HV pool)"], fontsize=6.6)
     ax.set_ylabel("Sibling separation, d")
-    _panel_letter(ax, "C", x=-.22)
+    _panel_letter(ax, "C", x=-.3)  # same column as A (same grid column, so the same axes fraction)
 
     # D: all pairs by lineage path length.
     ax = fig.add_subplot(grid[1, 3:])
@@ -727,6 +732,7 @@ WITHIN_TYPES = CELL_TYPES[:6]  # types of at least 15 cells, with their own fron
 RESTRICTED_COLOR = palette.MEASURE["restricted_front"]
 # Figure 5A's reference: Figure 3A's curve over all cells, in the front's black (the similarity blue is neuron's hue).
 REFERENCE_COLOR = palette.MEASURE["front"]
+LETTER_X = .015  # figure fraction: Figure 5's panel letters in one column, left of every axis label
 
 
 def _fate(cell_type):
@@ -865,7 +871,7 @@ def cell_type_figure(retention, within, reference, *, size=(7.4, 8.6)):
     box = ax.get_position()
     ax.set_position([box.x0, box.y0, .77 - box.x0, box.height])  # room on the right for the direct labels
     similarity_by_type(ax, retention, **reference)
-    _panel_letter(ax, "A", x=-.075 * box.width / (.77 - box.x0), y=1.04)
+    _panel_letter(ax, "A", y=1.04, fig_x=LETTER_X)
 
     fronts, summary = within["fronts"], within["summary"].set_index("type")
     middle = grid[1].subgridspec(2, 3, hspace=.55, wspace=.3)
@@ -876,11 +882,11 @@ def cell_type_figure(retention, within, reference, *, size=(7.4, 8.6)):
             ax.set_xlabel(AXIS[0], fontsize=7.5)
         if k % 3 == 0:
             ax.set_ylabel(AXIS[1], fontsize=7.5)
-    _panel_letter(axes[0], "B", x=-.42, y=1.08)
+    _panel_letter(axes[0], "B", y=1.08, fig_x=LETTER_X)
 
     ax = fig.add_subplot(grid[2])
     restricted_aggregate(ax, within["aggregate"], within["endpoints"])
-    _panel_letter(ax, "C", x=-.075, y=1.04)
+    _panel_letter(ax, "C", y=1.04, fig_x=LETTER_X)
     handles = [Line2D([], [], color=FRONT_COLOR, lw=1.7, label="Unrestricted front"),
                Line2D([], [], color=RESTRICTED_COLOR, lw=1.7, label="Restricted within cell type"),
                Line2D([], [], marker="X", ls="", color=LINEAGE_RED, markersize=7, label="C. elegans lineage"),
