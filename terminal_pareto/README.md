@@ -349,13 +349,14 @@ hash-pinned):
   xy pixel (Yiming Ma, confirmed 2026-11-30). Travel is normalized per
   embryo, so only the ratio (4.9) changes the analysis; XY results equal
   those in pixels. Other voxel sizes are a new run with `--z-um`/`--xy-um`.
-- **Open: the AF16 z step.** With 0.09 µm pixels the six she-1 embryos are
-  as deep (21.6-27.3 µm at 0.44 µm per slice) as their short xy axis
-  (22.9-23.8 µm), as an unflattened embryo should be. The two AF16 embryos of Figure 7 are wider in xy
+- **The AF16 z step is 0.44 µm** (confirmed 2026-11-30). With 0.09 µm pixels
+  the six she-1 embryos are as deep (21.6-27.3 µm) as their short xy axis
+  (22.9-23.8 µm), while the two AF16 embryos of Figure 7 are wider in xy
   (short axis 27.5-29.2 µm, long 41-45 µm against 35-39) and only 12.8-15.0
-  µm deep at 0.44 µm, so either they were mounted flattened or their z step is
-  0.8-1.0 µm. Volume favours flattening with 0.44 µm (about 17,000 against
-  21,000 µm³ for she-1; 0.9 µm would give about 34,000). Ask the lab.
+  µm deep. With the step confirmed, that shallow depth comes from the embryos
+  themselves (likely flattened in mounting; the volume, about 17,000 against
+  21,000 µm³ for she-1, fits), not from the voxel size. The runs' limitation
+  strings still mention it; they are part of the hashed run records.
 - **RNA panel.** The top 20 of `expression_embedding/cross_species_rna_feature_ranking.py`
   (`results/cross_species_rna_terminal/`), fitted on lineage leaves only (444
   profiles per species) as for the *C. elegans* protein panel. The notebook
