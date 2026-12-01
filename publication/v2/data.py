@@ -3,7 +3,7 @@
 Every loader goes through an existing validated adapter or add-on cache:
 the primary terminal analysis (plus its cached per-weight assignments), the
 per-round references of the pooled full tree, the Track E per-layer runs, and
-the 187-edge cross-species terminal comparison.
+the 196-edge C. briggsae terminal analysis.
 """
 
 from __future__ import annotations
@@ -95,9 +95,9 @@ def layer_summary():
 
 
 def briggsae():
-    """187-edge cross-species terminal comparison (C. briggsae RNA is read from it)."""
+    """C. briggsae terminal analysis on its own 196 edges (Figure 7 and backlog 7B; not matched to C. elegans)."""
     from publication.adapters import terminal as adapter
-    return adapter.cross_species()
+    return adapter.briggsae()
 
 
 def briggsae_layers():

@@ -34,6 +34,16 @@ FAMILY_TITLES = {key: next(spec for spec in registry.FAMILIES[key].figures if sp
                  for key in CROSS_SPECIES}
 
 
+class BriggsaeFigure7Input(unittest.TestCase):
+    def test_figure7_reads_briggsae_alone_on_196_edges(self):
+        with no_experiments():
+            data = terminal_adapter.briggsae()
+        self.assertEqual((data.edges, data.configs, len(data.metrics)), (196, ("cb_rna",), 2))
+        self.assertEqual(data.caption["parents"], 124)
+        self.assertEqual(set(data.clouds.config), {"cb_rna"})
+        self.assertIn("briggsae_rna_terminal", data.validation["rna_features"])
+
+
 class CrossSpeciesSlice(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -25,9 +25,16 @@ cells of its training split) and requires the saved top 20 in order. Outputs
 go to ``results/cross_species_rna_terminal/``; the notebook's results stay
 as they are, because earlier runs hash them.
 
+``--species briggsae`` fits the same model on the *C. briggsae* leaf profiles
+alone (444 cells) and writes ``results/briggsae_rna_terminal/``: the panel of
+Figure 7 since it shows *C. briggsae* alone (2026-11-30), chosen from that
+species' data as the protein panel is from *C. elegans*'. Each species is
+scaled on its own, so its rows are the same as in the stacked matrix.
+
 Run from the repository root::
 
     python expression_embedding/cross_species_rna_feature_ranking.py
+    python expression_embedding/cross_species_rna_feature_ranking.py --species briggsae
 """
 
 from __future__ import annotations
@@ -56,7 +63,9 @@ RNA_DIR = ROOT_DIR / "data" / "c_briggsae" / "science.adu8249"
 ELEGANS_PATH = RNA_DIR / "c_elegans_tf.csv"
 BRIGGSAE_PATH = RNA_DIR / "c_briggsae_tf.csv"
 OLD_SELECTION = BUNDLE_DIR / "results" / "cross_species_rna_linear" / "rna_selected_features.tsv"
-RUN_DIR = BUNDLE_DIR / "results" / "cross_species_rna_terminal"
+RUN_DIRS = {"both": BUNDLE_DIR / "results" / "cross_species_rna_terminal",
+            "briggsae": BUNDLE_DIR / "results" / "briggsae_rna_terminal"}
+SPECIES_ROWS = {"both": (0, 1), "briggsae": (1,)}
 K_SELECT = 20
 C_VALUE = 1.0
 FOLDS = 5
@@ -129,7 +138,7 @@ def cross_validated_accuracy(X, y, groups):
     return float(np.mean(scores)), float(np.std(scores))
 
 
-def fit_ranking():
+def fit_ranking(mode="both"):
     terminals, descendants = lineage_terminals()
     types = terminal_cell_types(terminals)
     classes = class_order(types)
@@ -142,7 +151,7 @@ def fit_ranking():
     if regenerated != saved:
         raise ValueError(f"Reproduction gate failed: the notebook's top 20 is {saved}, re-fit gives {regenerated}")
 
-    leaf = np.array([n in types for n in names])
+    leaf = np.array([n in types for n in names]) & np.isin(species, SPECIES_ROWS[mode])
     index = {c: i for i, c in enumerate(classes)}
     y = np.array([index[types[n]] if n in types else -1 for n in names])
     table, fitted = rank(X[leaf], y[leaf], genes, classes)
@@ -151,37 +160,44 @@ def fit_ranking():
     selected = table["tf"].head(K_SELECT).tolist()
     old_profiles = int(old_mask.sum())
     info = dict(
-        genes=int(len(genes)), profiles_per_species=int((species == 0).sum()),
+        species=mode, genes=int(len(genes)), profiles_per_species=int((species == 0).sum()),
         leaf_profiles=dict(elegans=int((leaf & (species == 0)).sum()), briggsae=int((leaf & (species == 1)).sum())),
         notebook_training_profiles=dict(total=old_profiles,
                                         internal=int((old_mask & ~leaf).sum()), leaves=int((old_mask & leaf).sum())),
         classes=fitted, class_counts={classes[i]: int(n) for i, n in counts.items()},
-        cv_accuracy_mean=accuracy, cv_accuracy_sd=spread, cv_folds=FOLDS, cv_groups="cell (both species in one fold)",
+        cv_accuracy_mean=accuracy, cv_accuracy_sd=spread, cv_folds=FOLDS, cv_groups="cell (both species in one fold)" if mode == "both" else "cell",
         majority_baseline=float(counts.max() / counts.sum()),
-        distinct_leaf_profiles=dict(elegans=int(len(np.unique(X[leaf & (species == 0)], axis=0))),
-                                    briggsae=int(len(np.unique(X[leaf & (species == 1)], axis=0)))),
+        distinct_leaf_profiles={name: int(len(np.unique(X[leaf & (species == k)], axis=0)))
+                                for k, name in enumerate(("elegans", "briggsae")) if k in SPECIES_ROWS[mode]},
         selected=selected, notebook_selected=saved,
         kept=sorted(set(selected) & set(saved)), added=sorted(set(selected) - set(saved)),
         dropped=sorted(set(saved) - set(selected)),
         importance_gap_at_20=float(table.global_importance.iloc[K_SELECT - 1] - table.global_importance.iloc[K_SELECT]),
     )
+    both = RUN_DIRS["both"] / "rna_selected_features.tsv"
+    if mode != "both" and both.is_file():
+        stacked = pd.read_csv(both, names=["tf"], sep="\t")["tf"].tolist()
+        info.update(both_species_selected=stacked, kept_from_both_species=sorted(set(selected) & set(stacked)))
     return table, info
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--species", choices=sorted(RUN_DIRS), default="both",
+                        help="leaf profiles to fit: both species stacked, or C. briggsae alone")
     parser.add_argument("--dry-run", action="store_true", help="check only; do not write")
     args = parser.parse_args(argv)
-    table, info = fit_ranking()
+    table, info = fit_ranking(args.species)
+    run_dir = RUN_DIRS[args.species]
     print("Reproduction gate passed: the notebook's top 20 re-fits in order.")
     print(json.dumps(info, indent=2))
     if args.dry_run:
         return 0
-    RUN_DIR.mkdir(parents=True, exist_ok=True)
-    table.to_csv(RUN_DIR / "rna_feature_ranking.csv", index=False)
-    pd.Series(info["selected"]).to_csv(RUN_DIR / "rna_selected_features.tsv", sep="\t", index=False, header=False)
-    (RUN_DIR / "summary.json").write_text(json.dumps(info, indent=2) + "\n")
-    print(f"Wrote {RUN_DIR.relative_to(ROOT_DIR)}")
+    run_dir.mkdir(parents=True, exist_ok=True)
+    table.to_csv(run_dir / "rna_feature_ranking.csv", index=False)
+    pd.Series(info["selected"]).to_csv(run_dir / "rna_selected_features.tsv", sep="\t", index=False, header=False)
+    (run_dir / "summary.json").write_text(json.dumps(info, indent=2) + "\n")
+    print(f"Wrote {run_dir.relative_to(ROOT_DIR)}")
     return 0
 
 

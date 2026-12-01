@@ -1,11 +1,13 @@
 """Focused scientific checks for pooling and endpoint-tied RNA comparisons."""
 
 import itertools
+import json
 import unittest
 from unittest import mock
 
 import numpy as np
 
+from terminal_pareto import briggsae_terminal as briggsae
 from terminal_pareto import cross_species_analysis as tcs
 from terminal_pareto import cross_species_calibrated as calibrated
 from terminal_pareto import data_loader as dl
@@ -95,6 +97,23 @@ class CalibratedInputsTests(unittest.TestCase):
                          "published cross-species run not present")
     def test_unit_voxels_and_notebook_panel_reproduce_the_published_matrices(self):
         self.assertEqual(calibrated.reproduction_gate(), 22)
+
+
+class BriggsaeTerminalTests(unittest.TestCase):
+    @unittest.skipUnless((tcs.run_path(calibrated.DEFAULT_RUN) / "analysis/provenance.json").is_file(),
+                         "µm cross-species run not present")
+    def test_196_edges_restricted_to_the_shared_cohort_reproduce_the_um_run(self):
+        self.assertEqual(briggsae.reproduction_gate(), 6)
+
+    @unittest.skipUnless((briggsae.run_path(briggsae.DEFAULT_RUN) / "analysis/provenance.json").is_file(),
+                         "C. briggsae terminal run not present")
+    def test_run_replays_with_its_own_panel_and_no_elegans_inputs(self):
+        report = briggsae.validate_run(briggsae.run_path(briggsae.DEFAULT_RUN))
+        self.assertEqual(report["cohort_size"], briggsae.EDGES)
+        self.assertEqual(report["rna_features"], briggsae.FEATURES)
+        self.assertEqual(report["cb_voxel_um"], calibrated.CB_VOXEL_UM)
+        record = json.loads((briggsae.run_path(briggsae.DEFAULT_RUN) / "analysis/provenance.json").read_text())
+        self.assertFalse([name for name in record["sources"] if "protein" in name or "c_elegans" in name])
 
 
 if __name__ == "__main__":

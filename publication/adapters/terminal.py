@@ -11,11 +11,13 @@ import pandas as pd
 
 from publication.contracts import CANONICAL_FIELDS, FrontComparisonInput
 from publication.provenance import sha256
+from terminal_pareto import briggsae_terminal as tbt
 from terminal_pareto import cross_species_analysis as tcs
 from terminal_pareto import cross_species_calibrated as tcc
 from terminal_pareto.front_coordinates import EndpointTransform
 
 CROSS_SPECIES_FAMILY = "terminal-cross-species"
+BRIGGSAE_FAMILY = "terminal-briggsae"
 CROSS_SPECIES_INPUTS = ("provenance.json", "fronts.csv", "metrics.csv", "null_clouds.csv",
                         "assignments_and_costs.npz")
 CROSS_SPECIES_REFERENCES = dict(
@@ -54,10 +56,11 @@ def tracking_transfers(record: dict, analysis: Path) -> dict:
 
 
 def cross_species(run=tcc.DEFAULT_RUN) -> FrontComparisonInput:
-    """Pooled 187-edge terminal comparison; cosine molecular distance.
+    """Pooled 187-edge terminal comparison; cosine molecular distance (backlog cross-species figures).
 
     Since 2026-11-30 the run of ``cross_species_calibrated``: C. briggsae positions in µm and the RNA panel
     ranked on terminal cells. The earlier run (``tcs.DEFAULT_RUN``) still validates and can be passed explicitly.
+    Figure 7 reads ``briggsae`` instead.
     """
     run = _run(run)
     calibrated = run.name != tcs.DEFAULT_RUN
@@ -83,6 +86,34 @@ def cross_species(run=tcc.DEFAULT_RUN) -> FrontComparisonInput:
         input_files={f"analysis/{name}": sha256(analysis / name) for name in CROSS_SPECIES_INPUTS},
         clouds=clouds, references=CROSS_SPECIES_REFERENCES,
         extras=dict(tracking_transfers=tracking_transfers(record, analysis)))
+
+
+def briggsae(run=tbt.DEFAULT_RUN) -> FrontComparisonInput:
+    """C. briggsae alone on its 196 terminal edges (Figure 7 since 2026-11-30); cosine molecular distance.
+
+    The run of ``briggsae_terminal``: every terminal edge whose cells are tracked in both AF16 embryos and have
+    RNA profiles, positions in µm, and the RNA panel ranked on C. briggsae leaves alone; nothing is matched to
+    C. elegans.
+    """
+    run = Path(run) if isinstance(run, Path) else tbt.run_path(run)
+    if not (run / "analysis/provenance.json").is_file():
+        raise FileNotFoundError(f"No C. briggsae terminal cache at {run}; create it with "
+                                f"`python -m terminal_pareto.briggsae_terminal --run-id {run.name}`")
+    report = tbt.validate_run(run)
+    analysis = run / "analysis"
+    record = json.loads((analysis / "provenance.json").read_text())
+    configs = (tbt.CONFIG,)
+    fronts, metrics, clouds = (pd.read_csv(analysis / name) for name in ("fronts.csv", "metrics.csv", "null_clouds.csv"))
+    return FrontComparisonInput(
+        family=BRIGGSAE_FAMILY, run=run, analysis_id=report["analysis_id"], edges=int(record["cohort_size"]),
+        configs=configs, geometries=tuple(tcs.GEOMETRIES),
+        fronts=fronts[(fronts.cohort == "base") & fronts.config.isin(configs)].reset_index(drop=True),
+        metrics=(metrics[(metrics.cohort == "base") & metrics.config.isin(configs)]
+                 .rename(columns=CANONICAL_FIELDS).reset_index(drop=True)),
+        null_mean="analytic first-cousin",
+        caption=dict(edges=int(record["cohort_size"]), parents=int(record["parents"])), validation=report,
+        input_files={f"analysis/{name}": sha256(analysis / name) for name in CROSS_SPECIES_INPUTS},
+        clouds=clouds[clouds.config.isin(configs)].reset_index(drop=True), references=CROSS_SPECIES_REFERENCES)
 
 
 PRIMARY_FAMILY = "terminal-primary"
