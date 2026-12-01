@@ -16,6 +16,16 @@ figure numbers are the v1 numbering; the set's numbers are given where a figure 
   187 cells CE RNA gives d_LP 0.23 at layer 6 against 0.075, and the weaker *C. briggsae*
   tracking (z above all) makes the difference hard to claim.
 
+- **Figure 5 with panel D** (`backlog/fig5_cell_types_alternative`), with its caption. D shows the
+  largest saving below the natural lineage with any parent slot and within fate classes: travel
+  0.27 of 2.23 first-cousin SD (12%), cell state 24.4 of 39.5 (62%), so almost all of the front's
+  travel saving needs cells to take parent slots of other fate classes. C's printed endpoint
+  penalties (+1.97, +15.10 SD), which read as if restriction cost little travel, were dropped
+  from both versions the same day. The author wants D; it awaits the supervisor (2026-11-30). To switch, set
+  `FIGURE5_PANEL_D = True` in `publication/v2/captions.py`, rebuild, assemble and promote a set,
+  then upload its `fig5_cell_types_panel.pdf` to Overleaf and paste the caption's (D); the
+  three-panel version becomes this reserve page.
+
 ## Released figures not in the set
 
 `python -m publication build --family FAMILY --output-dir publication/output/candidates/NAME`
@@ -30,7 +40,7 @@ figure numbers are the v1 numbering; the set's numbers are given where a figure 
 | 3C | Structural trade-off: retention along the front | `terminal-primary` | Not placed; Figure 3A shows lineage similarity |
 | 4 | Subtree map, 42 subtrees at the 12-cell floor | `terminal-primary` | Superseded by Figure 4 (24-cell floor) |
 | 5A-B | Canonical subtree summary | `terminal-primary` | Superseded by Figure 4 and Table 1 |
-| 6, S3 | Cell types; four tracking geometries | `terminal-primary` | Redrawn in the v2 style as Figure 5 and S1 (same data and captions) |
+| 6, S3 | Cell types; four tracking geometries | `terminal-primary` | Redrawn in the v2 style as Figure 5 and S1 (same data and captions); Figure 5A draws lines since 2026-11-30, so the family's 6A is the only source of the heat map over u |
 | S1 | Cousin-relative distance r by subtree | `terminal-primary` | Retired: Figure 4 draws d_LP and d_CP, r stays in Table 1 |
 | S2 | Per-cell travel and cell-state changes by cell type at T, M and S | `terminal-primary` | Not placed |
 | 7A | Full tree, layerwise fronts by round | `full-tree-pooled` | Redrawn as Figure 6A |

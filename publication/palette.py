@@ -17,7 +17,7 @@ Groups:
   (embryos 1-3, pooled; Figure S1).
 * ``SISTERS``, ``FEATURE_SET``: categories of the cell-state feature figure.
 * ``NEUTRAL``: text, rules and reference lines.
-* ``SIMILARITY`` and ``TREE_DISTANCE``: colormaps (Figure 5A, Figure 3 arcs).
+* ``TREE_DISTANCE``: colormap of the Figure 3 arcs.
 
 The figure families (backlog figures only) still draw with
 ``publication.style``. ``sheet()`` draws the palette for review.
@@ -45,9 +45,6 @@ NULL = {
     "third_cousin": "#7B4F2C",
     "full_random": "#6F3B5C",
 }
-
-# Lineage similarity as a heat map (Figure 5A), light (none retained) to dark, through the similarity hue.
-SIMILARITY = LinearSegmentedColormap.from_list("lineage_similarity", ("#F1F6FB", MEASURE["lineage_similarity"], "#0B2545"))
 
 # Tree distance between the natural and the assigned parent (Figure 4 arcs), light to dark.
 TREE_DISTANCE_STOPS = ("#F2D49B", "#D9822B", "#A33B3B", "#4B1D4F")

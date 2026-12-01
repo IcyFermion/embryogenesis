@@ -17,9 +17,12 @@ the style of the v1 baseline, for review:
   (``terminal_pareto/METHODS_cell_state_representation.md``).
 ``RELEASED`` holds the released captions of Figure 5 (released Figure 6, cell types)
 and S1 (released S3, four tracking geometries), unchanged; they moved here on
-2026-11-13, when both figures were redrawn in the v2 style.
-``BACKLOG`` holds the caption of the backlog page 7B-C (C. briggsae counterparts
-of Figures 3A and 6B, the former 8B-C).
+2026-11-13, when both figures were redrawn in the v2 style. Figure 5A became lines
+over Figure 3A's curve on 2026-11-30 (it was a heat map over u), and its (A) sentence
+was rewritten to match.
+``BACKLOG`` holds the captions of the backlog pages 7B-C (C. briggsae counterparts
+of Figures 3A and 6B, the former 8B-C) and of the Figure 5 version that ``FIGURE5_PANEL_D``
+does not choose (with or without panel D).
 Counts are those of the released analyses; Figure 3's values were checked against the cached global sweep.
 """
 
@@ -185,18 +188,59 @@ resolved front, so C starts at layer 4. The distance axis is shared with Figure~
 uses the 187 matched cells, a z slice as one pixel and the notebook RNA panel on stored RNA values."""
 
 
-def figure5() -> str:
-    """Released caption of the cell-type figure (released Figure 6), unchanged."""
-    return r"""\textbf{Terminal fates differ in retained lineage structure and in
-the cost of type restriction under pooled travel.} \textbf{(A)} Fate-specific
-natural-edge retention along the pooled unrestricted front, parameterized by
-canonical arc length. \textbf{(B)} Separate within-type shape comparisons use
-each type's own endpoint spans. All six displayed types have valid endpoint
-spans; degenerate small-type cases remain explicitly flagged in the numerical
-cache. \textbf{(C)} The type-restricted
-and unrestricted aggregate fronts share the unrestricted pooled endpoint
-reference, so their performance difference remains visible. Endpoint
-penalties are also reported in the interpretable global null-SD units."""
+# Figure 5's panel D (2026-11-30): the largest saving below the natural lineage with any parent slot and within fate
+# classes, beside C (whose printed penalties were dropped). The author wants it but it awaits the supervisor, so it
+# is the set's reserve page (backlog/fig5_cell_types_alternative); True makes it the main Figure 5 and the
+# three-panel version the reserve page.
+FIGURE5_PANEL_D = False
+
+
+def figure5(panel_d: bool | None = None) -> str:
+    """Released caption of the cell-type figure (released Figure 6); (A) rewritten on 2026-11-30 for the line panel,
+    (B) and (C) rewritten the same day to say what the panels show (the Overleaf wording, author-edited). With
+    ``panel_d`` (default ``FIGURE5_PANEL_D``), D follows C. C's sentence on its printed penalties went with them
+    (2026-11-30)."""
+    panel_d = FIGURE5_PANEL_D if panel_d is None else panel_d
+    m = _symbols()
+    head = rf"""\textbf{{Terminal fates differ in retained lineage structure and in
+the cost of type restriction under pooled travel.}} \textbf{{(A)}} Lineage
+similarity of each fate class in B along the pooled unrestricted front, against
+canonical position {m['canonical_position']} (Figure~4). The black curve is Figure~3A's lineage similarity over
+all 275 terminal cells: the cell-weighted mean of the classes, including 12
+cells in classes of at most 4 cells. Squares mark {m['travel_optimum']} and {m['cell_state_optimum']} and the
+circle the maximum-similarity assignment M; the red cross marks the natural
+lineage (similarity 1) at the position of its closest front point {m['closest_point']}.
+\textbf{{(B)}} The front of each fate class on its own: only that class's terminal
+cells are reassigned, among the parent slots they hold in the natural lineage.
+Each panel uses its class's own coordinates, with the class's travel optimum at
+\((0,1)\) and its cell-state optimum at \((1,0)\) (as in Figure~1D), so the panels
+compare the shapes of the fronts and where the natural lineage (red cross) lies
+relative to them, not their costs. Titles give the number of terminal cells. The
+five classes of at most 4 cells are not shown; they are included in A and C.
+\textbf{{(C)}} The cost of keeping each terminal cell within its fate class.
+Black: the unrestricted front of Figure~2A, on which a terminal cell may take the
+parent slot of any other. Purple: the front when terminal cells may exchange
+parent slots only with cells of the same fate class, as in B; at each weight
+\(\alpha\) it adds up the optimal assignments of the six classes in B and of the
+five classes of at most 4 cells. Both fronts are drawn in the unrestricted
+front's coordinates (Figure~1D), with squares at each front's two optima.
+Because every restricted assignment is also an assignment allowed in the
+unrestricted setting, the purple front never lies below the black one."""
+    if not panel_d:
+        return head
+    return head + r"""
+\textbf{(D)} The largest saving below the natural lineage's cost, in standard
+deviations of the first-cousin shuffle: with any parent slot (black; the optima
+of the black front in C) and within fate classes (purple; the optima of the
+purple front), drawn as a share of the black. Within fate classes, travel can be
+lowered by only 0.27 of the 2.23 possible (12\%), but cell state by 24.4 of 39.5
+(62\%): almost all of the travel saving along the unrestricted front requires
+terminal cells to take parent slots of other fate classes."""
+
+
+def figure5_alternative() -> str:
+    """Reserve page of the set: Figure 5 in the version ``FIGURE5_PANEL_D`` does not choose."""
+    return figure5(not FIGURE5_PANEL_D)
 
 
 def figure_s1() -> str:
@@ -224,4 +268,4 @@ improved held-out travel in only 2 of 12 settings."""
 AGREED = {"6": figure6}
 DRAFT = {"1": figure1, "2": figure2, "3": figure3, "4": figure4, "7": figure7, "S2": figure_s2}
 RELEASED = {"5": figure5, "S1": figure_s1}
-BACKLOG = {"7B-C": backlog_figure7bc}
+BACKLOG = {"7B-C": backlog_figure7bc, "5": figure5_alternative}
