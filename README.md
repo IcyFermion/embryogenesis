@@ -17,7 +17,7 @@ layer, and *C. briggsae*.
 
 | Path | Contents |
 |---|---|
-| [`terminal_pareto/`](terminal_pareto/README.md) | Terminal-cell analysis: the 275-edge pooled cohort, subtrees, cell types, tracking robustness, the 187-edge cross-species comparison, the cell-state representation (Track A, [methods](terminal_pareto/METHODS_cell_state_representation.md)) and the subtree checks of Track D |
+| [`terminal_pareto/`](terminal_pareto/README.md) | Terminal-cell analysis: the 275-edge pooled cohort, subtrees, cell types, tracking robustness, the 196-edge *C. briggsae* front (Figure 7), the 187-edge cross-species comparison, the cell-state representation (Track A, [methods](terminal_pareto/METHODS_cell_state_representation.md)) and the subtree checks of Track D |
 | [`full_tree_pareto/`](full_tree_pareto/README.md) | Full measured tree (974 edges) by contraction round and layer, cousin references, heuristics, the per-layer fronts of Track E ([features](full_tree_pareto/LAYER_FEATURES.md), [hourglass](full_tree_pareto/LAYERWISE_HOURGLASS.md)) and the partial-forest cross-species comparison |
 | [`publication/`](publication/README.md) | Figures, captions, Table 1 and the manuscript set; reads the back ends' validated caches through adapters |
 | [`expression_embedding/`](expression_embedding/README.md) | Reporter feature selection (the published top-20 classifier ranking) and expression embeddings |
@@ -35,7 +35,8 @@ force reuse.
 | Analysis | Run | Scope |
 |---|---|---|
 | Terminal primary | `terminal_pareto/output/runs/pooled_tracking_v1/migration_candidate_20260920` | 275 edges; 42 subtrees in the caches, 18 of at least 24 cells shown |
-| Terminal cross-species | `terminal_pareto/output/runs/cross_species_terminal_v1/pooled_comparison_20260930` | 187 edges (Figure 7) |
+| *C. briggsae* terminal | `terminal_pareto/output/runs/briggsae_terminal_v1/af16_196_zscore_20261130` | 196 edges, *C. briggsae* alone, z-scored RNA (Figure 7, since 2026-11-30) |
+| Terminal cross-species | `terminal_pareto/output/runs/cross_species_terminal_v1/pooled_comparison_um_20261130` | 187 matched edges, *C. briggsae* in µm (backlog cross-species figures; `pooled_comparison_20260930` before 2026-11-30) |
 | Cell-state representation | `terminal_pareto/output/runs/representation_criteria_v1/criteria_metric_20261014` | Figure S2 |
 | Subtree checks (Track D) | `terminal_pareto/output/runs/subtree_symmetry_v1/` `compare_20261015`, `apoptosis_20261019`, `apoptosis_subtrees_20261021`, `apoptosis_single_20261022` | Figure 4 and its ABplp note |
 | Full tree | `full_tree_pareto/output/runs/pooled_full_tree_v1/terminal_clamped_cosine_20261014` | 978 cells, 974 edges (Figure 6A) |

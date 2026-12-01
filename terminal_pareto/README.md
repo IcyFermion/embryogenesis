@@ -290,11 +290,122 @@ python -m unittest terminal_pareto.test_cross_species_terminal
 
 The *C. briggsae* 3D caveat belongs in captions, not plot titles: traditional
 embryo-tracking techniques have limitations, particularly for z-axis
-measurements. Keep this wording provisional pending experimental collaborator
-input; do not frame it as an unverified axial scale. Stage alignment and RNA
-measurement provenance remain unresolved. Endpoint displays compare relative
-front shapes and proximity; raw costs and reference cohorts remain explicit.
-Protein/RNA panels differ, and tracking embryos share molecular data.
+measurements. Stage alignment and RNA measurement provenance remain
+unresolved. Endpoint displays compare relative front shapes and proximity; raw
+costs and reference cohorts remain explicit. Protein/RNA panels differ, and
+tracking embryos share molecular data.
+
+**The *C. briggsae* z axis and RNA panel (found 2026-11-23, Figure 7 rerun 2026-11-30).**
+`pooled_comparison_20260930` counts one z slice as one xy pixel:
+`data_loader.load_briggsae_tracking` returns raw coordinates (z as a slice
+index, x and y in pixels) and `spatial_matrix` takes Euclidean distances on
+them. z carried about 1% of the squared terminal-edge displacement, against
+about 27% in *C. elegans* (whose diSPIM tracks share one 0.1625 µm grid), so
+its "3D" travel was close to an XY projection. Its RNA panel also came from a
+classifier trained on internal cells (below).
+
+**Figure 7 since 2026-11-30: *C. briggsae* alone on 196 edges.** The paper no
+longer compares the two species cell by cell (supervisor, 2026-11-30), so
+`briggsae_terminal.py` (run `briggsae_terminal_v1/af16_196_zscore_20261130`,
+read by `publication/adapters/terminal.briggsae`) drops the match to the
+*C. elegans* cohort and keeps every terminal edge whose two cells are tracked in
+both AF16 embryos and have RNA profiles: 196 terminal cells and 124 parents (210
+and 213 in the single embryos), the cross-species run's normalization reference.
+Every step follows the *C. elegans* method, so the Methods can say so (author,
+2026-11-30): positions in µm as below; travel normalized by each embryo's natural
+total over the 196 edges and averaged over the two embryos; each factor's RNA
+level z-scored across all 1,063 *C. briggsae* profiles (sample s.d.), as
+`s3_zscore.csv` is for protein; cell state the cosine distance over 20 factors
+ranked on those z-scores of the 444 *C. briggsae* leaves with the protein
+ranking's model (`cross_species_rna_feature_ranking.py --species briggsae`,
+`results/briggsae_rna_zscore/`; five-fold accuracy 0.97 against 0.41 for the
+majority class, inflated because the 444 leaves carry 120 distinct profiles;
+8 of the both-species panel's 20 factors stay). A test checks the z-scoring
+against the protein notebook's. Sweeps, nulls and the dense grid are
+`cross_species_analysis.write_analysis`; the module has its own replay
+validator. Its reproduction gate rebuilds the inputs with the both-species panel
+on stored RNA values and requires the 196-edge matrices, restricted to the 187
+shared edges, and the normalization totals to equal the *C. briggsae* entries of
+`pooled_comparison_um_20261130` exactly (also a unit test).
+
+On stored RNA values (0 to about 42,000) one factor holds over 80% of the
+squared norm of 160 of the 196 terminal cells' panel vectors, so the cosine
+mostly tracked the most expressed factor; the protein Methods z-score for that
+reason. Superseded: `af16_196_um_20261130` (stored values, panel ranked on
+log1p values; set `v2_release_20261130c`, commit 6378b33).
+
+`cross_species_calibrated.py` (run
+`cross_species_terminal_v1/pooled_comparison_um_20261130`) is the 187-edge
+cross-species comparison in µm, which Figure 7 read before (sets
+`v2_release_20261130` and `v2_release_20261130b`) and the backlog cross-species
+figures read now (`publication/adapters/terminal.cross_species`). It runs
+`cross_species_analysis.load_inputs` with two loaders replaced, so the cohort,
+the 196-edge normalization reference, sweeps, nulls and replay validation are
+unchanged code (`cross_species_analysis.py` and `data_loader.py` stay
+hash-pinned):
+
+- **Voxels in µm.** *C. briggsae* positions are converted with `CB_VOXEL_UM`:
+  0.44 µm per z slice (`data/c_briggsae/yiming/metadata.csv`) and 0.09 µm per
+  xy pixel (Yiming Ma, confirmed 2026-11-30). Travel is normalized per
+  embryo, so only the ratio (4.9) changes the analysis; XY results equal
+  those in pixels. Other voxel sizes are a new run with `--z-um`/`--xy-um`.
+- **Open: the AF16 z step.** With 0.09 µm pixels the six she-1 embryos are
+  as deep (21.6-27.3 µm at 0.44 µm per slice) as their short xy axis
+  (22.9-23.8 µm), as an unflattened embryo should be. The two AF16 embryos of Figure 7 are wider in xy
+  (short axis 27.5-29.2 µm, long 41-45 µm against 35-39) and only 12.8-15.0
+  µm deep at 0.44 µm, so either they were mounted flattened or their z step is
+  0.8-1.0 µm. Volume favours flattening with 0.44 µm (about 17,000 against
+  21,000 µm³ for she-1; 0.9 µm would give about 34,000). Ask the lab.
+- **RNA panel.** The top 20 of `expression_embedding/cross_species_rna_feature_ranking.py`
+  (`results/cross_species_rna_terminal/`), fitted on lineage leaves only (444
+  profiles per species) as for the *C. elegans* protein panel. The notebook
+  panel (`cross_species_rna_linear`) was fitted on 1,142 profiles, 424 of them
+  internal cells whose leaves share one class; 11 of its 20 factors stay.
+- **Reproduction gate.** Unit voxels with the notebook panel rebuild all 22
+  cost-matrix pairs and the normalization totals of `pooled_comparison_20260930`
+  exactly (also a unit test).
+- **Superseded:** `pooled_comparison_calibrated_20261130` (z x 5 pixels, same
+  panel; set `v2_release_20261130`) validates only with the module of commit 261fe53.
+
+| 3D, base cohort | d_LP | d_CP | u | max similarity |
+|---|---|---|---|---|
+| CB, `pooled_comparison_20260930` | 0.031 | 0.147 | 0.33 | 0.74 |
+| CB, z x 5, notebook panel (exploratory) | 0.016 | 0.159 | 0.16 | 0.85 |
+| CB, z x 1, terminal panel (exploratory) | 0.036 | 0.153 | 0.28 | 0.65 |
+| CB, z x 5 (superseded run) | 0.022 | 0.127 | 0.13 | 0.80 |
+| CB, µm run (0.44/0.09, terminal panel) | 0.022 | 0.128 | 0.12 | 0.80 |
+| CB alone, 196 edges, both-species panel (exploratory) | 0.021 | 0.121 | 0.12 | 0.81 |
+| CB alone, 196 edges, log1p CB panel, stored values (superseded run) | 0.014 | 0.159 | 0.24 | 0.92 |
+| **CB alone, 196 edges, z-scored RNA and panel (Figure 7)** | 0.011 | 0.195 | 0.07 | 0.82 |
+| CE RNA, µm run (terminal panel) | 0.014 | 0.132 | 0.17 | 0.87 |
+| CE protein (unchanged) | 0.010 | 0.121 | 0.25 | 0.87 |
+
+Exploratory scan of the ratio with the terminal panel (CB 3D, 1,200 weights):
+d_LP 0.033, 0.022, 0.008, 0.010, 0.043 for 4, 5, 6.3, 8, 10 pixels per slice
+(301 weights agree except at 8, 0.059), always far below d_CP (0.11-0.16); the lineage
+sits at travel 0.013-0.019 in endpoint coordinates, beside the steep end of
+the front, where the front's points are sparse.
+
+Not rerun: the partial forest (`full_tree_pareto/cross_species_analysis.py`,
+backlog 7C and the full-tree cross-species family, 187 matched cells; 7C's
+caption says so) and the Track A feature survey, which still read the notebook
+panel and z in slices.
+The partial forest's run is hard-coded in `layer_hourglass` and `layer_stages`,
+whose own runs feed Figure 6, and backlog 7C shares Figure 6B's d_LP axis, so
+rerunning it means new Figure 6 runs as well.
+
+The cohort alone barely moves the result (196 against 187 edges with the same
+panel); the cell-state panel and scaling move it more, with the lineage always
+far closer to the front than the null mean. XY, Figure 7 run: d_LP 0.054, d_CP
+0.195, max similarity 0.56.
+
+```bash
+python expression_embedding/cross_species_rna_feature_ranking.py
+python expression_embedding/cross_species_rna_feature_ranking.py --species briggsae
+python -m terminal_pareto.cross_species_calibrated --run-id pooled_comparison_um_20261130
+python -m terminal_pareto.briggsae_terminal --run-id af16_196_zscore_20261130
+python -m terminal_pareto.briggsae_terminal --verify-only
+```
 
 ## Cell-state representation (Track A, 2026-10-14)
 

@@ -1,10 +1,16 @@
 """Focused scientific checks for pooling and endpoint-tied RNA comparisons."""
 
 import itertools
+import json
 import unittest
+from unittest import mock
 
 import numpy as np
 
+from terminal_pareto import briggsae_terminal as briggsae
+from terminal_pareto import cross_species_analysis as tcs
+from terminal_pareto import cross_species_calibrated as calibrated
+from terminal_pareto import data_loader as dl
 from terminal_pareto.cross_species_analysis import analyze, endpoint_assignment, pool_matrices
 from terminal_pareto.subtree_analysis import exact_cousin_stats
 
@@ -65,6 +71,59 @@ class CrossSpeciesTests(unittest.TestCase):
         np.testing.assert_allclose(curve.iloc[[-1, 0]][["D1", "D2"]].to_numpy(float), [[0, 1], [1, 0]])
         nearest = curve.iloc[metric["nearest_index"]]
         self.assertAlmostEqual(np.hypot(nearest.D1 - metric["natural_D1"], nearest.D2 - metric["natural_D2"]), metric["d_LP"])
+
+
+class CalibratedInputsTests(unittest.TestCase):
+    def test_substitution_converts_voxels_to_um_and_restores_the_loaders(self):
+        tracking = mock.Mock(return_value=({"ABa": np.array([2, 3, 4], dtype=object)}, ["ABa"]))
+        selection = mock.Mock(return_value=["tf"])
+        with mock.patch.object(dl, "load_briggsae_tracking", tracking), mock.patch.object(dl, "load_rna_sel", selection):
+            with calibrated.substituted(dict(z=0.44, xy=0.09), "panel.tsv"):
+                xyz, valid = dl.load_briggsae_tracking(10, "path")
+                self.assertEqual(dl.load_rna_sel(), ["tf"])
+            self.assertIs(dl.load_briggsae_tracking, tracking)
+            self.assertIs(dl.load_rna_sel, selection)
+        np.testing.assert_allclose(xyz["ABa"], [0.88, 0.27, 0.36], rtol=1e-15)
+        self.assertEqual(valid, ["ABa"])
+        tracking.assert_called_once_with(10, "path")
+        selection.assert_called_once_with(calibrated.ROOT / "panel.tsv")
+
+    def test_nonpositive_voxel_is_rejected(self):
+        for voxel in (dict(z=0., xy=1.), dict(z=1., xy=-1.), dict(z=np.nan, xy=1.)):
+            with self.assertRaises(ValueError), calibrated.substituted(voxel, calibrated.FEATURES):
+                pass
+
+    @unittest.skipUnless((tcs.run_path(tcs.DEFAULT_RUN) / "analysis/provenance.json").is_file(),
+                         "published cross-species run not present")
+    def test_unit_voxels_and_notebook_panel_reproduce_the_published_matrices(self):
+        self.assertEqual(calibrated.reproduction_gate(), 22)
+
+
+class BriggsaeTerminalTests(unittest.TestCase):
+    def test_rna_zscore_matches_the_protein_scaling_and_the_panel_ranking(self):
+        import pandas as pd
+        from expression_embedding import cross_species_rna_feature_ranking as ranking
+        frame = pd.DataFrame({"a": [0., 2., 4., 10.], "b": [1., 1., 3., 3.], "off": [0., 0., 0., 0.]})
+        expected = frame[["a", "b"]].T.apply(lambda x: (x - x.mean()) / x.std(), axis=1).T  # s3_zscore, cell 8
+        pd.testing.assert_frame_equal(briggsae.zscore(frame), expected)
+        rna = dl.load_cb_rna(briggsae.ROOT / briggsae.RNA)
+        pd.testing.assert_frame_equal(briggsae.zscore(rna), ranking.zscore(rna))
+
+    @unittest.skipUnless((tcs.run_path(calibrated.DEFAULT_RUN) / "analysis/provenance.json").is_file(),
+                         "µm cross-species run not present")
+    def test_196_edges_restricted_to_the_shared_cohort_reproduce_the_um_run(self):
+        self.assertEqual(briggsae.reproduction_gate(), 6)
+
+    @unittest.skipUnless((briggsae.run_path(briggsae.DEFAULT_RUN) / "analysis/provenance.json").is_file(),
+                         "C. briggsae terminal run not present")
+    def test_run_replays_with_its_own_panel_and_no_elegans_inputs(self):
+        report = briggsae.validate_run(briggsae.run_path(briggsae.DEFAULT_RUN))
+        self.assertEqual(report["cohort_size"], briggsae.EDGES)
+        self.assertEqual(report["rna_features"], briggsae.FEATURES)
+        self.assertEqual(report["cb_voxel_um"], calibrated.CB_VOXEL_UM)
+        self.assertEqual(report["rna_values"], "zscore")
+        record = json.loads((briggsae.run_path(briggsae.DEFAULT_RUN) / "analysis/provenance.json").read_text())
+        self.assertFalse([name for name in record["sources"] if "protein" in name or "c_elegans" in name])
 
 
 if __name__ == "__main__":

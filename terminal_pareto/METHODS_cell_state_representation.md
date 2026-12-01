@@ -75,7 +75,11 @@ Each modality has three candidates:
    `expression_embedding/elegans_protein_feature_ranking.py` writes
    `expression_embedding/results/elegans_protein_linear_baseline/protein_feature_ranking.csv`
    (ranked on `s3.csv`, not z-scored; it reproduces the saved top-20 in order);
-   RNA, `expression_embedding/results/cross_species_rna_linear/linear_coefficients.csv`.
+   RNA, `expression_embedding/results/cross_species_rna_linear/linear_coefficients.csv`
+   (fitted on internal cells too; since 2026-11-30 Figure 7 uses the leaf-only ranking of
+   `expression_embedding/cross_species_rna_feature_ranking.py --species briggsae`, fitted on
+   z-scored *C. briggsae* leaves alone as the protein panel is, with the distance on the same
+   z-scores, while this survey keeps the notebook panel).
    Importance gaps at the k/k+1 cutoff are small (protein 0.018, 0.012, 0.009,
    0.012; RNA 0.006, 0.004, 0.002, 0.0005 for k = 5, 10, 20, 30), so
    membership near each cutoff is fragile.
