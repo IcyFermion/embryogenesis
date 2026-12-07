@@ -23,6 +23,7 @@ layer, and *C. briggsae*.
 | [`expression_embedding/`](expression_embedding/README.md) | Reporter feature selection (the published top-20 classifier ranking) and expression embeddings |
 | [`ap_axis_analysis/`](ap_axis_analysis/README.md) | Anterior-posterior axis of the tracking data |
 | `data/` | Lineage tree, tracking embryos, protein and RNA tables (large inputs Git-ignored) |
+| [`fate_classes.py`](fate_classes.py) | The one fate classification of terminal cells: the labels of the protein selection, used by every grouping by fate (Figures 4-5, Table 1, Figure 7's cell manifest) |
 | Root modules and notebooks | Earlier exploratory work (`pareto_core.py`, `lineage_optimization.py`, notebooks); see `CLAUDE.md` |
 
 The back ends compute and validate numerical runs under

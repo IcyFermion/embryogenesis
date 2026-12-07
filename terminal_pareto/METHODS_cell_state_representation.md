@@ -54,9 +54,12 @@ a parent slot's profile and a child's profile.
 
 ## Cell types and lineage distance
 
-- **Schema D types** (11 classes) are the labels the expression classifiers
-  were trained on (`expression_embedding/elegans_protein_feature_ranking.py`).
-  Terminal cells without a WormBase type are `programmed_death`.
+- **Schema D types** are the labels the expression classifiers were trained
+  on (`expression_embedding/elegans_protein_feature_ranking.py`), and since
+  2026-12-06 the project's one fate classification (`fate_classes.py`). The
+  merge has 11 labels; ten occur among the 494 non-dividing profiled cells and
+  the 275 cohort cells. Terminal cells without a WormBase type, and the two
+  tail-spike cells (type `tail`), are `programmed_death`.
 - **Fine types** are the WormBase cell descriptions (`wormweb.desc` in
   `data/2023-06-29_entropy_cell_key_V2.csv`). The cohorts contain 71
   (protein) and 51 (cross-species) fine types. They are independent of the

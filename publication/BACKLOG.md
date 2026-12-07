@@ -18,7 +18,8 @@ figure numbers are the v1 numbering; the set's numbers are given where a figure 
 
 - **Figure 5 with panel D** (`backlog/fig5_cell_types_alternative`), with its caption. D shows the
   largest saving below the natural lineage with any parent slot and within fate classes: travel
-  0.27 of 2.23 first-cousin SD (12%), cell state 24.4 of 39.5 (62%), so almost all of the front's
+  0.27 of 2.23 first-cousin SD (12%), cell state 24.8 of 39.5 (63%; 24.4, 62% before the
+  2026-12-06 fate classes), so almost all of the front's
   travel saving needs cells to take parent slots of other fate classes. C's printed endpoint
   penalties (+1.97, +15.10 SD), which read as if restriction cost little travel, were dropped
   from both versions the same day. The author wants D; it awaits the supervisor (2026-11-30). To switch, set

@@ -190,6 +190,23 @@ first-cousin null; the 275-edge cohort was kept. Numbers and run are in
 (whether this changes the fate-only variant was not checked); ABprpappap gives
 rise to RIS and DB4.
 
+**Fate classes (2026-12-06).** Every grouping of terminal cells by fate uses
+`fate_classes.py` at the repository root: the labels the protein-selection classifier is
+trained on (`expression_embedding/elegans_protein_feature_ranking.py`, schema D), so the
+selection of the 20 proteins and everything downstream share one standard. The 275 cohort
+cells fall in ten classes (neuron 86, muscle 59, epithelium 53, programmed death 32,
+alimentary 20, glial 15, excretory 4, other 3, reproduction 2, mesoderm 1; the 494 cells the
+classifier is trained on: 167, 110, 64, 76, 21, 40, 4, 9, 2, 1). The two tail-spike cells
+(ABplppppppa, ABprppppppa, WormBase type `tail`) are programmed deaths. The hash-pinned
+`subtree_analysis.build_type_map` kept them as a class `tail`, and it stays unchanged for its
+own caches (the subtree summary's `entropy_nats`, which the publication adapter recomputes)
+and the backlog cross-species run; new code imports `fate_classes`. On 2026-12-06 the Figure 5
+caches of the primary run were recomputed in place (programmed death 30 -> 32 cells; only
+its rows changed). The checkpointed files are kept in
+`validation/fate_classes_20261206/`, which the pre-organization check reads. The C. briggsae
+run became `af16_196_zscore_20261206`: same fronts, with fate-class labels in its cell
+manifest. Tests: `test_fate_classes.py`.
+
 Left-right symmetry left the paper on 2026-11-02; its reviewer defense
 (mirrored pairs, simulated twins, mirror geometry) is summarized in the
 backlog.

@@ -40,6 +40,7 @@ This is a computational biology research codebase for analyzing *C. elegans* emb
 
 | File | Purpose |
 |---|---|
+| `fate_classes.py` | The one fate classification of terminal cells (the protein-selection classifier's labels); every grouping by fate imports it |
 | `utils.py` | `bidict` (bidirectional dict), `lineage_name_mapping()`, `load_json()` |
 | `pareto_core.py` | `LineageTree` and `LineageOptimization` — the main tree data structure and optimization engine; uses multiprocessing via `process_map` |
 | `lineage_optimization.py` | Duplicate/extracted version of `pareto_core.py` classes, created to fix multiprocessing pickling issues |
