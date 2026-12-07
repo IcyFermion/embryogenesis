@@ -198,7 +198,9 @@ cells fall in ten classes (neuron 86, muscle 59, epithelium 53, programmed death
 alimentary 20, glial 15, excretory 4, other 3, reproduction 2, mesoderm 1; the 494 cells the
 classifier is trained on: 167, 110, 64, 76, 21, 40, 4, 9, 2, 1). The two tail-spike cells
 (ABplppppppa, ABprppppppa, WormBase type `tail`) are programmed deaths. The hash-pinned
-`subtree_analysis.build_type_map` kept them as a class `tail`, and it stays unchanged for its
+`subtree_analysis.build_type_map` kept them as a class `tail`, because neither is on the
+apoptotic list it checks against; the authors chose the classifier's label anyway, since every
+task that groups cells by fate must agree, even on two cells (2026-12-06). The old map stays unchanged for its
 own caches (the subtree summary's `entropy_nats`, which the publication adapter recomputes)
 and the backlog cross-species run; new code imports `fate_classes`. On 2026-12-06 the Figure 5
 caches of the primary run were recomputed in place (programmed death 30 -> 32 cells; only
