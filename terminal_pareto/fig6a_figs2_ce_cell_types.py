@@ -21,10 +21,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import fate_classes
 from terminal_pareto import data_loader as dl
 from terminal_pareto import lineage_metrics as lm
 from terminal_pareto import pareto_engine as pe
-from terminal_pareto.subtree_analysis import build_type_map
 from terminal_pareto.subtree_explore import (
     SMALL_TYPES,
     decompose_global_front_by_type,
@@ -40,7 +40,8 @@ ANALYSIS_OUT = Path(__file__).resolve().parent / "output"
 FULL_RETENTION_CACHE = ANALYSIS_OUT / "global_front_retention_by_cell_type.csv"
 KEYPOINT_CACHE = ANALYSIS_OUT / "global_front_by_cell_type.csv"
 CELL_TYPE_CACHE_MANIFEST = "fig6a_cell_type_cache_manifest.json"
-CELL_TYPE_CACHE_VERSION = "fig6a-cell-type-cache-v1"
+# v2 (2026-12-06): the project fate classes (fate_classes.py), tail-spike cells as programmed deaths.
+CELL_TYPE_CACHE_VERSION = "fig6a-cell-type-cache-v2"
 
 def _file_sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -55,6 +56,7 @@ def cell_type_cache_identity(iteration, context):
         "iteration": int(iteration),
         "terminal_edges": (len(context.terminal_nodes)
                            if context is not None else 299),
+        "fate_classes": fate_classes.source_id(),
     }
 
 
@@ -160,7 +162,7 @@ def compute_cell_type_caches(iteration=300, *,
         gp_map = context.gp_map
         tn, tp = context.terminal_nodes, context.terminal_parents
         prepared = context.cost_matrices()
-    type_map = build_type_map(tn)
+    type_map = fate_classes.terminal_fate_classes(tn)
     full = decompose_global_front_retention_by_type(
         lineage, v_prot, tn, tp, xyz_ce, protein_exp, prot_sel, type_map,
         tree_index, gp_map, iteration=iteration,

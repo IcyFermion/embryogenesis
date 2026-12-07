@@ -33,11 +33,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import fate_classes
 from terminal_pareto import data_loader as dl
 from terminal_pareto import lineage_metrics as lm
 from terminal_pareto import pareto_engine as pe
 from terminal_pareto.subtree_analysis import (
-    build_type_map,
     exact_cousin_stats,
     first_cousin_null_summary,
 )
@@ -62,7 +62,7 @@ def load_primary_data(context: AnalysisContext | None = None):
             lineage=context.lineage, tree_index=context.tree_index,
             xyz=None, expression=context.protein_exp,
             features=context.prot_sel, tn=tn, tp=tp,
-            type_map=build_type_map(tn), gp_map=context.gp_map,
+            type_map=fate_classes.terminal_fate_classes(tn), gp_map=context.gp_map,
             prepared_matrices=context.cost_matrices(),
         )
     lineage = dl.load_json(dl._REPO_ROOT + "/data/cell_lineage.json")
@@ -75,7 +75,7 @@ def load_primary_data(context: AnalysisContext | None = None):
     return dict(
         lineage=lineage, tree_index=tree_index, xyz=xyz_ce,
         expression=protein_exp, features=prot_sel, tn=tn, tp=tp,
-        type_map=build_type_map(tn), gp_map=pe.build_grandparent_map(lineage),
+        type_map=fate_classes.terminal_fate_classes(tn), gp_map=pe.build_grandparent_map(lineage),
         prepared_matrices=None,
     )
 

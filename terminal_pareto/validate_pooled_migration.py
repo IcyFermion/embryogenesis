@@ -32,6 +32,15 @@ from terminal_pareto.global_analysis import (
 
 
 MIGRATION_VERSION = "pooled-travel-validation-v1"
+# Figure 5 caches recomputed on 2026-12-06 with the project fate classes (fate_classes.py: the two tail-spike
+# cells are programmed deaths). The checkpointed files they replaced are kept in validation/FATE_CLASS_ARCHIVE;
+# the pre-organization check reads those, and the live files are checked against the fate classes instead.
+FATE_CLASS_ARCHIVE = "fate_classes_20261206"
+FATE_CLASS_CACHES = (
+    "fig6a_cell_type_cache_manifest.json", "global_front_by_cell_type.csv",
+    "global_front_retention_by_cell_type.csv", "type_preserving_aggregate_front.csv",
+    "within_type_fronts.csv", "within_type_summary.csv",
+)
 S3_SOURCES = ("embryo1", "embryo2", "embryo3", "pooled")
 
 
@@ -44,15 +53,45 @@ def _check(checks: list[dict], name: str, condition: bool, detail: str = ""):
     print(f"[{'PASS' if condition else 'FAIL'}] {name} {detail}")
 
 
-def _checkpoint_mismatches(checkpoint: Path, manifest_name: str) -> list[str]:
-    """Compare a pre-organization hash snapshot with its original files."""
+def _checkpoint_mismatches(checkpoint: Path, manifest_name: str,
+                           archived: dict[str, Path] | None = None) -> list[str]:
+    """Compare a pre-organization hash snapshot with its original files.
+
+    ``archived`` maps snapshot entries that were deliberately recomputed to the
+    kept copy of the checkpointed file, which is compared instead.
+    """
     record = json.loads((checkpoint / manifest_name).read_text())
     root = Path(record["root"])
-    return [
-        relative for relative, expected in record["files"].items()
-        if not (root / relative).exists()
-        or _hash(root / relative) != expected
-    ]
+    archived = archived or {}
+    mismatches = []
+    for relative, expected in record["files"].items():
+        path = archived.get(relative, root / relative)
+        if not path.exists() or _hash(path) != expected:
+            mismatches.append(relative)
+    return mismatches
+
+
+def _fate_class_detail(pooled) -> tuple[bool, str]:
+    """The live Figure 5 caches are grouped by the project fate classes."""
+    import fate_classes
+    from terminal_pareto import fig6a_figs2_ce_cell_types as cell_types
+
+    analysis = pooled.run_paths.analysis
+    manifest = json.loads((analysis / cell_types.CELL_TYPE_CACHE_MANIFEST).read_text())
+    expected = fate_classes.class_counts(pooled.terminal_nodes)
+    groups = []
+    for name, key in (("global_front_retention_by_cell_type.csv", "front_index"),
+                      ("global_front_by_cell_type.csv", "keypoint")):
+        frame = pd.read_csv(analysis / name)
+        groups.extend(dict(zip(group["type"], group["n"].astype(int)))
+                      for _, group in frame.groupby(key))
+    summary = pd.read_csv(analysis / "within_type_summary.csv")
+    groups.append(dict(zip(summary["type"], summary["n"].astype(int))))
+    identity_ok = (manifest.get("version") == cell_types.CELL_TYPE_CACHE_VERSION
+                   and manifest.get("fate_classes") == fate_classes.source_id())
+    grouped_ok = all(group == expected for group in groups)
+    return identity_ok and grouped_ok, (f"identity={identity_ok} tables={len(groups)} "
+                                        f"grouped={grouped_ok} programmed_death={expected.get('programmed_death')}")
 
 
 def _validate_s3_projection(pooled, result, projections: Path) -> tuple[bool, str]:
@@ -329,6 +368,9 @@ def validate(run_id: str, output_root: Path) -> dict:
         )
     _check(checks, "Figure 6A cache identity manifest matches pooled run",
            fig6a_manifest_ok)
+    fate_ok, fate_detail = _fate_class_detail(pooled)
+    _check(checks, "Figure 5 cell-type caches use the project fate classes",
+           fate_ok, fate_detail)
     legacy_metrics = pd.read_csv(
         ROOT / "terminal_pareto" / "output" / "runs"
         / "baseline_legacy_20260920" / "archive"
@@ -384,7 +426,10 @@ def validate(run_id: str, output_root: Path) -> dict:
         ("analysis caches", "analysis_sha256.json"),
         ("tracking sensitivity inputs", "tracking_sensitivity_sha256.json"),
     ):
-        mismatches = (_checkpoint_mismatches(checkpoint, manifest_name)
+        archive = pooled.run_paths.validation / FATE_CLASS_ARCHIVE
+        archived = ({name: archive / name for name in FATE_CLASS_CACHES}
+                    if manifest_name == "analysis_sha256.json" else None)
+        mismatches = (_checkpoint_mismatches(checkpoint, manifest_name, archived)
                       if (checkpoint / manifest_name).exists()
                       else ["missing pre-organization checkpoint"])
         _check(checks, f"pre-organization {label} unchanged",
