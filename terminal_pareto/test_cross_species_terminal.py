@@ -7,6 +7,7 @@ from unittest import mock
 
 import numpy as np
 
+import fate_classes
 from terminal_pareto import briggsae_terminal as briggsae
 from terminal_pareto import cross_species_analysis as tcs
 from terminal_pareto import cross_species_calibrated as calibrated
@@ -123,7 +124,10 @@ class BriggsaeTerminalTests(unittest.TestCase):
         self.assertEqual(report["cb_voxel_um"], calibrated.CB_VOXEL_UM)
         self.assertEqual(report["rna_values"], "zscore")
         record = json.loads((briggsae.run_path(briggsae.DEFAULT_RUN) / "analysis/provenance.json").read_text())
-        self.assertFalse([name for name in record["sources"] if "protein" in name or "c_elegans" in name])
+        # The fate-class code only labels the cell manifest (fate_classes.py); no front or metric uses it.
+        labels_only = {fate_classes.RANKING_SCRIPT}
+        self.assertFalse([name for name in record["sources"]
+                          if ("protein" in name or "c_elegans" in name) and name not in labels_only])
 
 
 if __name__ == "__main__":

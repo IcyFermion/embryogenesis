@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import fate_classes
 from publication.contracts import CANONICAL_FIELDS, FrontComparisonInput
 from publication.provenance import sha256
 from terminal_pareto import briggsae_terminal as tbt
@@ -153,18 +154,38 @@ def _within_type(analysis: Path, context):
     return dict(fronts=fronts, summary=summary, aggregate=aggregate, endpoints=endpoints)
 
 
+def _fate_entropy(context, min_cells: int, fates: dict) -> dict:
+    """Fate diversity (Shannon entropy, nats) of every subtree under the project fate classes. The hash-pinned
+    subtree summary computed it with the two tail-spike cells as a class of their own."""
+    from terminal_pareto import pareto_engine as pe
+    return {name: max(pe.type_shannon_entropy([cell for cell, _ in edges], fates.get), 0.0)
+            for name, edges in context.subtrees(min_cells)}
+
+
+def _check_fate_classes(counts: dict, expected: dict, what: str) -> None:
+    """A cached table grouped by fate must hold the project's fate classes (``fate_classes.py``)."""
+    if counts != expected:
+        raise ValueError(f"{what} is not grouped by the project fate classes: {counts} vs {expected}; rerun "
+                         "`python terminal_pareto/analysis_pipeline.py` steps cell_type_caches and within_type")
+
+
 def _subtree_map(context, analysis: Path, min_cells: int, floor: int):
     from publication.subtrees import collect_nodes, terminal_inorder
     from terminal_pareto import data_loader as dl
     from terminal_pareto import lineage_metrics as lm
-    from terminal_pareto.subtree_analysis import build_type_map, load_validated_subtree_summary
+    from terminal_pareto.subtree_analysis import load_validated_subtree_summary
+    fates = fate_classes.terminal_fate_classes(context.terminal_nodes)
     summary = load_validated_subtree_summary(analysis, min_cells, context)
     summary = summary[summary.n >= floor].reset_index(drop=True)
+    entropy = _fate_entropy(context, min_cells, fates)
+    summary["entropy_nats"] = summary["subtree"].map(entropy)
+    if summary["entropy_nats"].isna().any():
+        raise ValueError("Fate entropy missing for a subtree of the summary")
     on_front = set(summary[summary["natural_on_front"].astype(bool)]["subtree"])
     by_name = summary.set_index("subtree")
     nodes, edges, *_ = collect_nodes(
         context.lineage, lm.build_lineage_tree_index(context.lineage), set(summary["subtree"]),
-        terminal_inorder(context.lineage, dl.map_names), build_type_map(context.terminal_nodes),
+        terminal_inorder(context.lineage, dl.map_names), fates,
         set(context.terminal_nodes), dl.map_names)
     for name, node in nodes.items():
         node["on_front"] = name in on_front
@@ -318,6 +339,13 @@ def primary(run_id: str = PRIMARY_RUN, *, output_root: Path | None = None):
     summary, nodes, edges = _subtree_map(context, analysis, PRIMARY_MIN_CELLS, SUBTREE_FLOOR)
     retention, keypoints = cell_types.load_validated_cell_type_caches(analysis, PRIMARY_INTERVALS, context)
     within = _within_type(analysis, context)
+    expected = fate_classes.class_counts(context.terminal_nodes)
+    for front, group in retention.groupby("front_index"):
+        _check_fate_classes(dict(zip(group["type"], group["n"].astype(int))), expected, f"Cell-type front {front}")
+    for keypoint, group in keypoints.groupby("keypoint"):
+        _check_fate_classes(dict(zip(group["type"], group["n"].astype(int))), expected, f"Cell-type {keypoint}")
+    _check_fate_classes(dict(zip(within["summary"]["type"], within["summary"]["n"].astype(int))), expected,
+                        "Within-type summary")
     s3_frame, s3_references, s3_provenance = _s3(context, analysis)
     files = ["analysis_manifest.json", "global_terminal_analysis.json", "global_terminal_analysis.npz",
              "ce_subtree_canonical_metrics.csv", f"subtree_summary_min{PRIMARY_MIN_CELLS}.csv",

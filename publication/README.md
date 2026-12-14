@@ -118,6 +118,9 @@ awaiting the author's review; Figures 5 and S1, redrawn in the v2 style on
 over Figure 3A's curve (all cells, in black) since 2026-11-30, still against u (where
 the stretch from T to M stays readable), replacing the heat map. Its caption's (A)-(C) were rewritten on
 2026-11-30; C's printed endpoint penalties were dropped the same day.
+Since set `v2_release_20261206` Figure 4's pies, Table 1's fate diversity and
+Figure 5 group cells by the project fate classes (`fate_classes.py`; the two
+tail-spike cells are programmed deaths).
 A version with panel D (savings within fate classes) waits in the set's `backlog/`
 (`captions.FIGURE5_PANEL_D`; [`BACKLOG.md`](BACKLOG.md)).
 Figure 1 is the authors' file and bypasses

@@ -23,7 +23,7 @@ shared edges, and the normalization totals to equal the C. briggsae entries of t
 
 Run from the repository root in the dev environment::
 
-    python -m terminal_pareto.briggsae_terminal --run-id af16_196_zscore_20261130
+    python -m terminal_pareto.briggsae_terminal --run-id af16_196_zscore_20261206
     python -m terminal_pareto.briggsae_terminal --verify-only
 """
 
@@ -36,17 +36,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import fate_classes
 from terminal_pareto import cross_species_analysis as tcs
 from terminal_pareto import cross_species_calibrated as tcc
 from terminal_pareto import data_loader as dl
 from terminal_pareto import lineage_metrics as lm
 from terminal_pareto.front_coordinates import EndpointTransform
-from terminal_pareto.subtree_analysis import build_type_map
 
 ROOT = tcs.ROOT
 VERSION = "briggsae-terminal-v1"
 RUN_ROOT = ROOT / "terminal_pareto/output/runs/briggsae_terminal_v1"
-DEFAULT_RUN = "af16_196_zscore_20261130"
+# 20261206: cell types from the project fate classes (fate_classes.py); fronts as in af16_196_zscore_20261130.
+DEFAULT_RUN = "af16_196_zscore_20261206"
 CONFIG = "cb_rna"
 EDGES = 196
 REPLICATES = ("210519ZZY0874p1", "210519ZZY0874p5")
@@ -58,7 +59,7 @@ RNA = "data/c_briggsae/science.adu8249/c_briggsae_tf.csv"
 ANNOTATION = "data/c_briggsae/science.adu8249/shared/CellTable_20241027.txt"
 CODE = [f"terminal_pareto/{name}" for name in (
     "briggsae_terminal.py", "cross_species_analysis.py", "data_loader.py", "front_coordinates.py",
-    "pareto_engine.py", "subtree_analysis.py", "lineage_metrics.py")]
+    "pareto_engine.py", "subtree_analysis.py", "lineage_metrics.py")] + ["fate_classes.py", fate_classes.RANKING_SCRIPT]
 
 
 def run_path(run_id):
@@ -109,7 +110,7 @@ def load_inputs(voxel=tcc.CB_VOXEL_UM, features=FEATURES, values="zscore"):
             matrices[geometry, f"{CONFIG}__{label}"] = (matrix / totals[geometry][label], state)
             references.extend(dict(geometry=geometry, replicate=label, terminal=child, natural_parent=parent,
                                    normalization_total=totals[geometry][label]) for child, parent in terms)
-    type_map = build_type_map([child for child, _ in terms])
+    type_map = fate_classes.terminal_fate_classes([child for child, _ in terms])
     annotation = pd.read_csv(ROOT / ANNOTATION, sep="\t", keep_default_na=False).set_index("Lineage")
     manifest = []
     for child, parent in terms:

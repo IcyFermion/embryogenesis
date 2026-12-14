@@ -206,7 +206,7 @@ def figure5(panel_d: bool | None = None) -> str:
 the cost of type restriction under pooled travel.}} \textbf{{(A)}} Lineage
 similarity of each fate class in B along the pooled unrestricted front, against
 canonical position {m['canonical_position']} (Figure~4). The black curve is Figure~3A's lineage similarity over
-all 275 terminal cells: the cell-weighted mean of the classes, including 12
+all 275 terminal cells: the cell-weighted mean of the classes, including 10
 cells in classes of at most 4 cells. Squares mark {m['travel_optimum']} and {m['cell_state_optimum']} and the
 circle the maximum-similarity assignment M; the red cross marks the natural
 lineage (similarity 1) at the position of its closest front point {m['closest_point']}.
@@ -216,13 +216,13 @@ Each panel uses its class's own coordinates, with the class's travel optimum at
 \((0,1)\) and its cell-state optimum at \((1,0)\) (as in Figure~1D), so the panels
 compare the shapes of the fronts and where the natural lineage (red cross) lies
 relative to them, not their costs. Titles give the number of terminal cells. The
-five classes of at most 4 cells are not shown; they are included in A and C.
+four classes of at most 4 cells are not shown; they are included in A and C.
 \textbf{{(C)}} The cost of keeping each terminal cell within its fate class.
 Black: the unrestricted front of Figure~2A, on which a terminal cell may take the
 parent slot of any other. Purple: the front when terminal cells may exchange
 parent slots only with cells of the same fate class, as in B; at each weight
 \(\alpha\) it adds up the optimal assignments of the six classes in B and of the
-five classes of at most 4 cells. Both fronts are drawn in the unrestricted
+four classes of at most 4 cells. Both fronts are drawn in the unrestricted
 front's coordinates (Figure~1D), with squares at each front's two optima.
 Because every restricted assignment is also an assignment allowed in the
 unrestricted setting, the purple front never lies below the black one."""
@@ -233,8 +233,8 @@ unrestricted setting, the purple front never lies below the black one."""
 deviations of the first-cousin shuffle: with any parent slot (black; the optima
 of the black front in C) and within fate classes (purple; the optima of the
 purple front), drawn as a share of the black. Within fate classes, travel can be
-lowered by only 0.27 of the 2.23 possible (12\%), but cell state by 24.4 of 39.5
-(62\%): almost all of the travel saving along the unrestricted front requires
+lowered by only 0.27 of the 2.23 possible (12\%), but cell state by 24.8 of 39.5
+(63\%): almost all of the travel saving along the unrestricted front requires
 terminal cells to take parent slots of other fate classes."""
 
 
