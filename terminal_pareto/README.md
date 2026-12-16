@@ -804,8 +804,30 @@ weights) runs on the edges from each terminal cell to its mother.
       layers 5-8 beyond every simulated embryo in all three embryos (z 2.0-2.7, 5.8-7.1, 9.4-10.1,
       3.9-6.2 at layers 5, 6, 7, 8; simulated 95th percentile 1.4-2.7), with interior-fated cells
       moving inward at layers 6-7 (partial Spearman with start radius fixed -0.42 to -0.48 and
-      -0.31 to -0.37; simulated 5th percentile -0.10 to -0.16). Gastrulation-like; needs an
-      independent check (*C. briggsae* shares the cell names).
+      -0.31 to -0.37; simulated 5th percentile -0.10 to -0.16).
+    - Replication (`inward_replication.py`, run `inward_replication_20261215`): the two post hoc
+      tests repeated unchanged on 28 wild-type embryos tracked independently
+      (`data/more_embryo_du_lab`, about 370 cells each; X, Y and 4.5 Z as in
+      `pareto_core_du.ipynb`), under criteria written before any computation and stored in the
+      provenance. The rules: a cell is used if it, its mother and both daughters are tracked; frame
+      from the cells at the last time point; a layer is tested if at least 70% of its cells are
+      usable; per embryo, both tests beyond the simulated 95th/5th percentiles; confirmed if at least
+      90% of embryos pass. A coverage check before any statistic showed the embryos stop before half
+      of layer 7 divides, so layer 7 is not testable there and the verdict is per layer. A gate
+      reproduces the layers run's radial rows (2e-15). Layer 6: confirmed, 28 of 28 pass (z median
+      8.9, lowest 6.3, against 2.7; partial -0.50, highest -0.38, against -0.16), also with z factors
+      3 and 6. Layer 5: 5 of 28 (z 2.2); layers 3-4: none. This is gastrulation, long described in
+      *C. elegans*: the test recovers it rather than discovering it. About 2 minutes on 12 workers.
+    - Movement against state at layer 6 (medians): terminal calibration 0; movement matched per
+      layer alone 0.005; state change matched alone 0.0005; both 0.031; real positions with matched
+      state change 0.029; real 0.115. The larger mid-embryo movement makes the peak, and real
+      movement (gastrulation included) gives about what random movement of the same size gives. The
+      remaining factor of 4 needs the real states: a real cell's state is barely closer to its own
+      mother than to its first cousins' mothers (state advantage 0.05 against 0.19 in the model at
+      the same overall state change). At layers 5-7 a cell has a median of 2 of the 20 proteins
+      above their upper quartile (mean pairwise cosine distance 0.33, 0.61, 0.90 at layers 5, 6, 7,
+      against 0.95 at layer 8), so early states mark sublineages more than mothers; whether that is
+      the panel (chosen for terminal fates) or biology is open.
   - **Panel-matched mother recognition** (`simulated_embryo_panels.py`, run
     `panel_matched_20261215`). Real own-mother recognition depends on the panel: 16% with the 20
     selected proteins, 45.5% with the 105 most variable, 43.6% with all 210. Neutral and
@@ -863,7 +885,10 @@ weights) runs on the edges from each terminal cell to its mother.
   `summary.csv`), about 5 minutes on 10 workers; panels, run `panel_matched_20261215`
   (`real_panels.csv`, `calibration.csv`, `simulated_panels.csv`, `real_random_panels.csv`,
   `summary.csv`), about 8 minutes; chimera, run `chimera_20261215` (`chimera_readouts.csv`,
-  `comparison.csv`, `layers.csv`, `layers_summary.csv`), about 80 s on 8 workers.
+  `comparison.csv`, `layers.csv`, `layers_summary.csv`), about 80 s on 8 workers; replication
+  `inward_replication.py` (tests `test_inward_replication.py`), run `inward_replication_20261215`
+  (`per_embryo.csv` one row per embryo, z factor and layer, `summary.csv`, `provenance.json` with
+  the criteria and verdict), about 2 minutes.
   Explainer page for the supervisor (claude.ai artifact "Simulated embryo findings"): source,
   data builder and data in `simulated_embryo_v1/explainer_page/` (`build_page_data.py` writes
   `data.json`, the lab's `lab_<scenario>_<i>.json`, one per growth rule and D of 0, 1/2, 1, 2
@@ -882,11 +907,13 @@ python -m terminal_pareto.simulated_embryo_spatial --run-id NEW_ID   # fate maps
 python -m terminal_pareto.simulated_embryo_layers --run-id NEW_ID --workers 10  # Figure 6 layers, per-layer calibration
 python -m terminal_pareto.simulated_embryo_panels --run-id NEW_ID    # panel-matched mother recognition
 python -m terminal_pareto.simulated_embryo_chimera --run-id NEW_ID   # real tree, timing and positions, model states
+python -m terminal_pareto.inward_replication --run-id NEW_ID --workers 12  # inward movement in 28 independent embryos
 python -m unittest terminal_pareto.test_simulated_embryo terminal_pareto.test_simulated_embryo_types \
     terminal_pareto.test_simulated_embryo_field terminal_pareto.test_simulated_embryo_cohort \
     terminal_pareto.test_simulated_embryo_exit terminal_pareto.test_simulated_embryo_strength \
     terminal_pareto.test_simulated_embryo_spatial terminal_pareto.test_simulated_embryo_layers \
-    terminal_pareto.test_simulated_embryo_panels terminal_pareto.test_simulated_embryo_chimera
+    terminal_pareto.test_simulated_embryo_panels terminal_pareto.test_simulated_embryo_chimera \
+    terminal_pareto.test_inward_replication
 ```
 
 ## Source map and reproducibility
@@ -906,7 +933,7 @@ displayed as `d_CP`, null mean `C`) and Table 1 formatting are in
 | `apoptosis_sensitivity.py`, `apoptosis_subtree_control.py`, `apoptosis_single_deaths.py` | Track D4: apoptotic-cell variants and matched controls (runs `subtree_symmetry_v1/apoptosis_*`) |
 | `cohort_sensitivity.py` | Track D7: the 321-edge cohort check (`cohort_sensitivity_v1/embryonic_terminals_20261108`) |
 | `simulated_embryo.py`, `simulated_embryo_types.py`, `simulated_embryo_field.py`, `simulated_embryo_cohort.py`, `simulated_embryo_exit.py`, `simulated_embryo_strength.py` and their tests | Simulated-embryo negative control: neutral, with terminal cell types, with a positional field, whole-cohort check with a lineage-time model, early exit with a fate switch, front fraction against the calibrated strengths (`simulated_embryo_v1/neutral_ar1_20261207`, `fate_types_20261207`, `positional_field_20261208`, `cohort_check_20261208`, `exit_switch_20261209`, `strength_sweep_20261210`) |
-| `simulated_embryo_spatial.py`, `simulated_embryo_layers.py`, `simulated_embryo_panels.py`, `simulated_embryo_chimera.py` and their tests | Follow-ups of 2026-12-15: fate maps real against simulated, Figure 6 layers with per-layer calibration and direction tests, panel-matched mother recognition, chimeric embryos (`simulated_embryo_v1/spatial_fates_20261215`, `layers_20261215`, `panel_matched_20261215`, `chimera_20261215`) |
+| `simulated_embryo_spatial.py`, `simulated_embryo_layers.py`, `simulated_embryo_panels.py`, `simulated_embryo_chimera.py`, `inward_replication.py` and their tests | Follow-ups of 2026-12-15: fate maps real against simulated, Figure 6 layers with per-layer calibration and direction tests, panel-matched mother recognition, chimeric embryos, replication of the inward movement in 28 independent embryos (`simulated_embryo_v1/spatial_fates_20261215`, `layers_20261215`, `panel_matched_20261215`, `chimera_20261215`, `inward_replication_20261215`) |
 | `fig2_fig3_*.py`, `fig5_table1_*.py`, `fig6a_*.py`, `fig6bc_*.py`, `figS3_cross_geometry.py` | Analyses behind the figures (historical file names). `fig5_table1_*` and `figS3_cross_geometry.py` stay byte-identical because validators pin their source; they still write presentation side-files, which the pipeline discards |
 | `data_loader.py`, `pareto_engine.py`, `lineage_metrics.py`, `subtree_analysis.py`, `subtree_explore.py` | Shared analysis support; `plot_style.py` re-exports `publication/style.py` for historical scripts |
 | `tracking_geometry_sensitivity.py`, `figS3_ce_tracking_robustness.py` | Saved tracking sweeps and historical tracking audit support |
