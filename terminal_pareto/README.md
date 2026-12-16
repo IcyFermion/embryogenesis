@@ -792,7 +792,7 @@ weights) runs on the edges from each terminal cell to its mother.
       above the chimera's 95th percentile at layers 6 and 7 in all three embryos, so a departure
       beyond per-layer magnitudes; it also holds at layers 5 and 8. Descriptively, the chimera
       peaks at layer 6 like the real lineage but reaches at most 26% of the real height at layers
-      5-8. Since the chimera keeps every real movement, what is missing lies in the states or in
+      5-8 (the layer-6 peak itself is specific to the 20 proteins; see larger panels below). Since the chimera keeps every real movement, what is missing lies in the states or in
       how they relate to position. Travel advantage over the first-cousin shuffle stays below
       every simulation at layers 4-8 (real 0.09 at layer 6, simulated lowest 5% 0.17).
     - Direction of movement, three embryos, against 500 random rotations of each cell's
@@ -826,8 +826,26 @@ weights) runs on the edges from each terminal cell to its mother.
       mother than to its first cousins' mothers (state advantage 0.05 against 0.19 in the model at
       the same overall state change). At layers 5-7 a cell has a median of 2 of the 20 proteins
       above their upper quartile (mean pairwise cosine distance 0.33, 0.61, 0.90 at layers 5, 6, 7,
-      against 0.95 at layer 8), so early states mark sublineages more than mothers; whether that is
-      the panel (chosen for terminal fates) or biology is open.
+      against 0.95 at layer 8), so early states mark sublineages more than mothers.
+    - Larger panels (`layer_panels.py`, run `layer_panels_20261215`): the layer analysis with the 105
+      most variable proteins and all 210 (states built as in Figure 6: z-scored, missing values 0,
+      cosine; no value is missing at any layer), each with its own real-position reference (rho per
+      layer fitted to that panel's real state locality, 50 draws), under criteria written before the
+      run; a gate reproduces Figure 6's state matrix and the layers run's real rows (3e-14).
+      - Weak cousin distinction, rule "the panel" if the larger panels reach the reference's range
+        at layers 5-7: it holds across panels. State advantage at layers 5, 6, 7: 0.06, 0.05, 0.03
+        (20 proteins), 0.14, 0.05, 0.03 (105), 0.14, 0.04, 0.02 (210), against reference 5th
+        percentiles of 0.17-0.24. Independent per-reporter noise would average out as proteins are
+        added; at layers 6-7 it does not, so neither the panel nor such noise explains it; noise
+        shared by all reporters (for example their time alignment) remains possible.
+      - Departure, rule all three embryos above the reference's 95th percentile at layers 6 and 7:
+        holds for every panel (narrowly with 210 proteins at layer 6: 0.031-0.033 against 0.028).
+      - The layer-6 peak of Figure 6 is specific to the 20-protein panel: with 105 or 210 proteins
+        the real front fraction is 0.018-0.048 across layers 5-8, highest at layer 7 (0.043, 0.048),
+        against 0.115 at layer 6 with the 20 proteins.
+      - Outputs: `real_layers.csv` (pooled and per-embryo rows per panel), `chimera_layers.csv`,
+        `missing.csv`, `summary.csv`, `provenance.json` (criteria, fits, verdicts); about 2 minutes on
+        12 workers.
   - **Panel-matched mother recognition** (`simulated_embryo_panels.py`, run
     `panel_matched_20261215`). Real own-mother recognition depends on the panel: 16% with the 20
     selected proteins, 45.5% with the 105 most variable, 43.6% with all 210. Neutral and
@@ -888,7 +906,8 @@ weights) runs on the edges from each terminal cell to its mother.
   `comparison.csv`, `layers.csv`, `layers_summary.csv`), about 80 s on 8 workers; replication
   `inward_replication.py` (tests `test_inward_replication.py`), run `inward_replication_20261215`
   (`per_embryo.csv` one row per embryo, z factor and layer, `summary.csv`, `provenance.json` with
-  the criteria and verdict), about 2 minutes.
+  the criteria and verdict), about 2 minutes; larger panels `layer_panels.py` (tests
+  `test_layer_panels.py`), run `layer_panels_20261215`, about 2 minutes.
   Explainer page for the supervisor (claude.ai artifact "Simulated embryo findings"): source,
   data builder and data in `simulated_embryo_v1/explainer_page/` (`build_page_data.py` writes
   `data.json`, the lab's `lab_<scenario>_<i>.json`, one per growth rule and D of 0, 1/2, 1, 2
@@ -908,12 +927,13 @@ python -m terminal_pareto.simulated_embryo_layers --run-id NEW_ID --workers 10  
 python -m terminal_pareto.simulated_embryo_panels --run-id NEW_ID    # panel-matched mother recognition
 python -m terminal_pareto.simulated_embryo_chimera --run-id NEW_ID   # real tree, timing and positions, model states
 python -m terminal_pareto.inward_replication --run-id NEW_ID --workers 12  # inward movement in 28 independent embryos
+python -m terminal_pareto.layer_panels --run-id NEW_ID --workers 12  # Figure 6 layers with 105 and 210 proteins
 python -m unittest terminal_pareto.test_simulated_embryo terminal_pareto.test_simulated_embryo_types \
     terminal_pareto.test_simulated_embryo_field terminal_pareto.test_simulated_embryo_cohort \
     terminal_pareto.test_simulated_embryo_exit terminal_pareto.test_simulated_embryo_strength \
     terminal_pareto.test_simulated_embryo_spatial terminal_pareto.test_simulated_embryo_layers \
     terminal_pareto.test_simulated_embryo_panels terminal_pareto.test_simulated_embryo_chimera \
-    terminal_pareto.test_inward_replication
+    terminal_pareto.test_inward_replication terminal_pareto.test_layer_panels
 ```
 
 ## Source map and reproducibility
@@ -933,7 +953,7 @@ displayed as `d_CP`, null mean `C`) and Table 1 formatting are in
 | `apoptosis_sensitivity.py`, `apoptosis_subtree_control.py`, `apoptosis_single_deaths.py` | Track D4: apoptotic-cell variants and matched controls (runs `subtree_symmetry_v1/apoptosis_*`) |
 | `cohort_sensitivity.py` | Track D7: the 321-edge cohort check (`cohort_sensitivity_v1/embryonic_terminals_20261108`) |
 | `simulated_embryo.py`, `simulated_embryo_types.py`, `simulated_embryo_field.py`, `simulated_embryo_cohort.py`, `simulated_embryo_exit.py`, `simulated_embryo_strength.py` and their tests | Simulated-embryo negative control: neutral, with terminal cell types, with a positional field, whole-cohort check with a lineage-time model, early exit with a fate switch, front fraction against the calibrated strengths (`simulated_embryo_v1/neutral_ar1_20261207`, `fate_types_20261207`, `positional_field_20261208`, `cohort_check_20261208`, `exit_switch_20261209`, `strength_sweep_20261210`) |
-| `simulated_embryo_spatial.py`, `simulated_embryo_layers.py`, `simulated_embryo_panels.py`, `simulated_embryo_chimera.py`, `inward_replication.py` and their tests | Follow-ups of 2026-12-15: fate maps real against simulated, Figure 6 layers with per-layer calibration and direction tests, panel-matched mother recognition, chimeric embryos, replication of the inward movement in 28 independent embryos (`simulated_embryo_v1/spatial_fates_20261215`, `layers_20261215`, `panel_matched_20261215`, `chimera_20261215`, `inward_replication_20261215`) |
+| `simulated_embryo_spatial.py`, `simulated_embryo_layers.py`, `simulated_embryo_panels.py`, `simulated_embryo_chimera.py`, `inward_replication.py`, `layer_panels.py` and their tests | Follow-ups of 2026-12-15: fate maps real against simulated, Figure 6 layers with per-layer calibration and direction tests, panel-matched mother recognition, chimeric embryos, replication of the inward movement in 28 independent embryos, Figure 6 layers with 105 and 210 proteins (`simulated_embryo_v1/spatial_fates_20261215`, `layers_20261215`, `panel_matched_20261215`, `chimera_20261215`, `inward_replication_20261215`, `layer_panels_20261215`) |
 | `fig2_fig3_*.py`, `fig5_table1_*.py`, `fig6a_*.py`, `fig6bc_*.py`, `figS3_cross_geometry.py` | Analyses behind the figures (historical file names). `fig5_table1_*` and `figS3_cross_geometry.py` stay byte-identical because validators pin their source; they still write presentation side-files, which the pipeline discards |
 | `data_loader.py`, `pareto_engine.py`, `lineage_metrics.py`, `subtree_analysis.py`, `subtree_explore.py` | Shared analysis support; `plot_style.py` re-exports `publication/style.py` for historical scripts |
 | `tracking_geometry_sensitivity.py`, `figS3_ce_tracking_robustness.py` | Saved tracking sweeps and historical tracking audit support |
