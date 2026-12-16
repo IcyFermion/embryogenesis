@@ -747,6 +747,94 @@ weights) runs on the edges from each terminal cell to its mother.
   - Scripts: `simulated_embryo_v1/cohort_check_20261208/exploratory/tradeoff_edge_check.py` (real
     cohort) and `swap_counts.py` (`python .../swap_counts.py OUT.csv`; real and simulated counts,
     about 16 s on 28 workers; results in `swap_counts.csv`), git-ignored.
+- **Follow-ups: departures, fate maps and chimeras (author and colleagues, 2026-12-15).** Four runs
+  follow a manuscript proposal (two departures from the models as the story) and biologists'
+  questions (how the models link state to fate; what the missing biology changes). Every simple
+  model misses some biology, so some departure is expected and shows only that a model is
+  incomplete. Before the last two results were read, each got a rule: the measure named in
+  advance and every layer reported; the real value outside the 5-95% range of every relevant
+  calibrated model; all three embryos passing where each has its own value; tests designed after
+  seeing data marked post hoc and checked independently (for example *C. briggsae*) before any
+  claim. These are calibrations, not nulls.
+  - **Spatial structure of fates** (`simulated_embryo_spatial.py`, run `spatial_fates_20261215`).
+    Real: the 491 leaves of the tracked tree in each embryo (275 terminal cells with their fate, the
+    rest with the majority coarse class of their terminal descendants, 79% pure). Simulated: the
+    types and exit models' clonal labels (5 founders, a third of sister pairs split at the last
+    division); models without labels (inheritance only, lineage-time) and the real embryo also
+    through k-means state clusters (k = 4). Statistics in principal-axis coordinates scaled to the
+    half-ranges, each against 200 label shuffles: grid information (2-6 cubes per axis), radial
+    order (eta^2 of radius ranks by label), same-label 5-NN enrichment, fragmentation (same-label
+    patches in the 5-NN graph). The gate reproduces the saved runs (3e-15). Simulated labels match
+    the real patch scale (5-NN enrichment 1.69 against 1.57, the founder count was fitted to it),
+    grid information (0.17 against 0.12) and fragmentation (0.49 against 0.54), but have no
+    inside-outside order: radial order 0.01 (at most 0.08) against 0.32-0.41, none of 100
+    simulated label sets as high. Real epidermis sits outside (radius percentile 0.68-0.71), muscle
+    inside (0.22-0.23); simulated fates all at 0.5. Lineage-time state clusters match the real
+    state clusters' patch scale, grid information and fragmentation, not their radial order (0.02
+    against 0.14-0.23); only the positional field adds radial structure. Fate read off state
+    (10-NN majority): real 0.72-0.74 (chance 0.31-0.38), ARI of state clusters 0.12-0.18; types
+    models 0.81-0.84, ARI 0.44-0.62; lineage-time 0.67-0.72, ARI 0.17. In the models fate is a
+    clonal label that never reads position: they reproduce the size and number of fate patches,
+    not the body plan.
+  - **Layers of Figure 6** (`simulated_embryo_layers.py`, run `layers_20261215`). The Figure 6
+    layer construction (contraction rounds, exact first-cousin means, 301-weight sweep) on
+    simulated embryos; the gate reproduces the cached pooled metrics (2.8e-14). Real per-layer
+    travel is larger mid-embryo (6.2 um per edge at layer 6 against 2.8 at layer 8) and state
+    inheritance weaker than the terminal strength gives (own-mother state cost 0.49-0.56 of a random
+    mother's at layers 5-8 and 0.74-0.86 at 3-4, against about 0.42). Settings: terminal calibration; D per generation fitted to each layer's travel
+    locality (layer 3 unreachable even at D = 0; layer 6 needs 5.2 D*); rho per generation fitted to
+    each layer's state locality; both; lineage-time with and without the per-layer D; and a layer
+    chimera (real forest and positions, AR(1) states with rho per layer fitted on the real forest).
+    - Front fraction, real pooled by layer 3-8: 0, 0.031, 0.064, 0.115, 0.074, 0.027 (single
+      embryos at layer 6: 0.125-0.128). Both-matched simulations: median 0.031 at layer 6 (95th
+      percentile 0.051); lineage-time with matched travel 0.037 (0.059); layer chimera 0.029
+      (0.017-0.044), 0.011 at layer 7 (95th 0.015). Rule (fixed before reading the chimera): real
+      above the chimera's 95th percentile at layers 6 and 7 in all three embryos, so a departure
+      beyond per-layer magnitudes; it also holds at layers 5 and 8. Descriptively, the chimera
+      peaks at layer 6 like the real lineage but reaches at most 26% of the real height at layers
+      5-8. Since the chimera keeps every real movement, what is missing lies in the states or in
+      how they relate to position. Travel advantage over the first-cousin shuffle stays below
+      every simulation at layers 4-8 (real 0.09 at layer 6, simulated lowest 5% 0.17).
+    - Direction of movement, three embryos, against 500 random rotations of each cell's
+      displacement and 50 simulated embryos (100 rotations each). Planned: movement toward cells
+      with similar prospective fate composition (Spearman of distance against Hellinger fate
+      distance, end minus start): none at layers 6-7 (z -0.5 to -1); z 1-2 at layers 4-5, within the
+      simulated range (95th percentile 1.3-2.1), not adopted. Post hoc (designed after the spatial
+      run and the null planned test): the radial order of prospective coarse fate grows during
+      layers 5-8 beyond every simulated embryo in all three embryos (z 2.0-2.7, 5.8-7.1, 9.4-10.1,
+      3.9-6.2 at layers 5, 6, 7, 8; simulated 95th percentile 1.4-2.7), with interior-fated cells
+      moving inward at layers 6-7 (partial Spearman with start radius fixed -0.42 to -0.48 and
+      -0.31 to -0.37; simulated 5th percentile -0.10 to -0.16). Gastrulation-like; needs an
+      independent check (*C. briggsae* shares the cell names).
+  - **Panel-matched mother recognition** (`simulated_embryo_panels.py`, run
+    `panel_matched_20261215`). Real own-mother recognition depends on the panel: 16% with the 20
+    selected proteins, 45.5% with the 105 most variable, 43.6% with all 210. Neutral and
+    lineage-time states built in as many features as the panel and represented like it (real
+    cross-protein correlation, then each protein's real values by rank; "spectrum" also matches the
+    effective dimensionality, participation ratio within 1.1%), refitted to the panel's real edge
+    median (and sister median for lineage-time), 50 matched cohorts each; gates reproduce the real
+    counts and the cohort run. With correlation and marginals only the models stay far above the
+    real values at 105 and 210 (0.63-0.74), being too high-dimensional (participation ratio
+    28.7-66.9 against 21.7-34.2). At matched dimensionality: 0.49-0.51 against 0.455 (105, real at
+    the 4% tail) and 0.436 (210, inside both models' ranges); at 20 proteins 0.23 against 0.16.
+    Rule (fixed before reading): the gap survives only if real is below both models at 105 and 210;
+    it is not, so on larger panels it reduces to real states being low-dimensional. Retention at
+    the state optimum (secondary) stays below both models on every panel (0.64 against 0.72-0.76 at
+    105; 0.19 against 0.35 at 20). Matching dimensionality may build in some convergence;
+    lineage-time cannot reach the real sister similarity at 105 and 210 (rho_L at its bound).
+  - **Chimeric embryos** (`simulated_embryo_chimera.py`, run `chimera_20261215`). Instead of
+    modelling the missing biology, keep the real tree, tracked timing and pooled positions of the
+    275-edge cohort and draw only the states: lineage-time (rho_L 0.914, ell 1.26 cycles, fitted on
+    the real tree to the real sister and edge medians) or AR(1) (rho 0.599); 50 draws. Gates: real
+    references from real states (5e-15), simulated rows regenerated (1.4e-14). The swap accounts
+    for the travel z against first cousins (-15.5 to the real -9.1), half the state z (-15.1 to
+    -9.1, real -4.8), part of the epithelial recognition (51% to 28%, real 7%), 40% of the
+    neighbour state ratio gap (0.87 to 0.78, real 0.66); front fraction 0.00045 to 0.0011
+    [0.00005-0.0026], below the real 0.005 in every draw. Left to the states: own mother closest 51%
+    against 16%, u 0.42 against 0.24, similarity at the state optimum 0.62 against 0.19, sister
+    mothers' state cost 0.22 against 0.12, coupling without epithelium and deaths +0.15 against
+    -0.08. Ingredients that act on states (signals, asymmetric segregation, fate decisions) are out
+    of its reach; a chimera with a positional signal on states would be one more calibration.
 - **Code and outputs.** `simulated_embryo.py` (tests `test_simulated_embryo.py`); run
   `output/runs/simulated_embryo_v1/neutral_ar1_20261207/analysis/` (`real_reference.csv`,
   `calibration_travel.csv`, `simulated_readouts.csv` one row per embryo and setting,
@@ -767,11 +855,21 @@ weights) runs on the edges from each terminal cell to its mother.
   `simulated_embryo_strength.py` (tests `test_simulated_embryo_strength.py`), run
   `simulated_embryo_v1/strength_sweep_20261210/analysis/` (`simulated_readouts.csv` one row per
   embryo and setting, `summary.csv`, `provenance.json` with the gate), about 2 minutes.
+  Follow-ups of 2026-12-15, each with its tests (`test_<module>.py`) and a `page_summary.json` or
+  `findings.md`: spatial, run `spatial_fates_20261215` (`real_spatial.csv`, `simulated_spatial.csv`,
+  `real_state_fate.csv`, `simulated_state_fate.csv`, `summary.csv`), about 1 minute; layers, run
+  `layers_20261215` (`real_layers.csv`, `calibration_travel.csv`, `simulated_layers.csv`,
+  `chimera_layers.csv`, `sorting_real.csv`, `radial_real.csv`, `sorting_simulated.csv`,
+  `summary.csv`), about 5 minutes on 10 workers; panels, run `panel_matched_20261215`
+  (`real_panels.csv`, `calibration.csv`, `simulated_panels.csv`, `real_random_panels.csv`,
+  `summary.csv`), about 8 minutes; chimera, run `chimera_20261215` (`chimera_readouts.csv`,
+  `comparison.csv`, `layers.csv`, `layers_summary.csv`), about 80 s on 8 workers.
   Explainer page for the supervisor (claude.ai artifact "Simulated embryo findings"): source,
   data builder and data in `simulated_embryo_v1/explainer_page/` (`build_page_data.py` writes
   `data.json`, the lab's `lab_<scenario>_<i>.json`, one per growth rule and D of 0, 1/2, 1, 2
   and 4 times the fitted D, and `lab_<scenario>_<i>_<model>.json`, each knob of a state model moved
-  alone with the others fitted; about 3.5 minutes on 28 workers).
+  alone with the others fitted; about 3.5 minutes on 28 workers; `--followups` refreshes only the
+  sections read from the 2026-12-15 runs).
 
 ```bash
 python -m terminal_pareto.simulated_embryo --run-id NEW_ID        # gate, calibration, 50 embryos x 9 settings
@@ -780,9 +878,15 @@ python -m terminal_pareto.simulated_embryo_field --run-id NEW_ID  # with a posit
 python -m terminal_pareto.simulated_embryo_cohort --run-id NEW_ID # whole-cohort check, lineage-time model
 python -m terminal_pareto.simulated_embryo_exit --run-id NEW_ID   # early exit and fate switch; checks the cohort run
 python -m terminal_pareto.simulated_embryo_strength --run-id NEW_ID  # f against D and rho; checks the neutral run
+python -m terminal_pareto.simulated_embryo_spatial --run-id NEW_ID   # fate maps, real against simulated
+python -m terminal_pareto.simulated_embryo_layers --run-id NEW_ID --workers 10  # Figure 6 layers, per-layer calibration
+python -m terminal_pareto.simulated_embryo_panels --run-id NEW_ID    # panel-matched mother recognition
+python -m terminal_pareto.simulated_embryo_chimera --run-id NEW_ID   # real tree, timing and positions, model states
 python -m unittest terminal_pareto.test_simulated_embryo terminal_pareto.test_simulated_embryo_types \
     terminal_pareto.test_simulated_embryo_field terminal_pareto.test_simulated_embryo_cohort \
-    terminal_pareto.test_simulated_embryo_exit terminal_pareto.test_simulated_embryo_strength
+    terminal_pareto.test_simulated_embryo_exit terminal_pareto.test_simulated_embryo_strength \
+    terminal_pareto.test_simulated_embryo_spatial terminal_pareto.test_simulated_embryo_layers \
+    terminal_pareto.test_simulated_embryo_panels terminal_pareto.test_simulated_embryo_chimera
 ```
 
 ## Source map and reproducibility
@@ -802,6 +906,7 @@ displayed as `d_CP`, null mean `C`) and Table 1 formatting are in
 | `apoptosis_sensitivity.py`, `apoptosis_subtree_control.py`, `apoptosis_single_deaths.py` | Track D4: apoptotic-cell variants and matched controls (runs `subtree_symmetry_v1/apoptosis_*`) |
 | `cohort_sensitivity.py` | Track D7: the 321-edge cohort check (`cohort_sensitivity_v1/embryonic_terminals_20261108`) |
 | `simulated_embryo.py`, `simulated_embryo_types.py`, `simulated_embryo_field.py`, `simulated_embryo_cohort.py`, `simulated_embryo_exit.py`, `simulated_embryo_strength.py` and their tests | Simulated-embryo negative control: neutral, with terminal cell types, with a positional field, whole-cohort check with a lineage-time model, early exit with a fate switch, front fraction against the calibrated strengths (`simulated_embryo_v1/neutral_ar1_20261207`, `fate_types_20261207`, `positional_field_20261208`, `cohort_check_20261208`, `exit_switch_20261209`, `strength_sweep_20261210`) |
+| `simulated_embryo_spatial.py`, `simulated_embryo_layers.py`, `simulated_embryo_panels.py`, `simulated_embryo_chimera.py` and their tests | Follow-ups of 2026-12-15: fate maps real against simulated, Figure 6 layers with per-layer calibration and direction tests, panel-matched mother recognition, chimeric embryos (`simulated_embryo_v1/spatial_fates_20261215`, `layers_20261215`, `panel_matched_20261215`, `chimera_20261215`) |
 | `fig2_fig3_*.py`, `fig5_table1_*.py`, `fig6a_*.py`, `fig6bc_*.py`, `figS3_cross_geometry.py` | Analyses behind the figures (historical file names). `fig5_table1_*` and `figS3_cross_geometry.py` stay byte-identical because validators pin their source; they still write presentation side-files, which the pipeline discards |
 | `data_loader.py`, `pareto_engine.py`, `lineage_metrics.py`, `subtree_analysis.py`, `subtree_explore.py` | Shared analysis support; `plot_style.py` re-exports `publication/style.py` for historical scripts |
 | `tracking_geometry_sensitivity.py`, `figS3_ce_tracking_robustness.py` | Saved tracking sweeps and historical tracking audit support |
