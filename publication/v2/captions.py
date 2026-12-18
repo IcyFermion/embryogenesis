@@ -15,6 +15,8 @@ the style of the v1 baseline, for review:
   nothing matched to C. elegans).
 - Figure 3 is new; S2 takes its facts from Track A
   (``terminal_pareto/METHODS_cell_state_representation.md``).
+- S3 (2026-12-18) is the simulated-embryo calibration that the authors chose for the
+  supplement (lineage-time model; ``terminal_pareto/README.md``, simulated-embryo section).
 ``RELEASED`` holds the released captions of Figure 5 (released Figure 6, cell types)
 and S1 (released S3, four tracking geometries), unchanged; they moved here on
 2026-11-13, when both figures were redrawn in the v2 style. Figure 5A became lines
@@ -265,7 +267,34 @@ performance in unmeasured embryos; the earlier leave-one-geometry-out check
 improved held-out travel in only 2 of 12 settings."""
 
 
+def figure_s3() -> str:
+    """Draft caption of the simulated-embryo calibration (lineage-time model; runs ``time_sweep_20261218`` and
+    ``example_embryo_20261218``). The build checks its numbers against the runs (``__main__.figure_s3_claims``)."""
+    d, u = nt.symbol("natural_front_distance"), nt.symbol("canonical_position")
+    return rf"""\textbf{{Calibrating the front coordinates with simulated embryos.}}
+Simulated embryos grow from a zygote to about 500 cells by division, local movement (Brownian, with
+diffusivity $D$) and inherited cell states. In the lineage-time state model, the states of two cells are
+correlated by how closely related they are and how far apart in developmental time they live; sisters are as
+similar as real terminal sisters. $D$ is fitted to the real median travel per terminal edge and the time
+scale to the real median cell-state distance per edge; nothing is optimized. The unchanged terminal analysis
+then runs on each embryo's terminal edges (50 embryos).
+\textbf{{(A)}} A simulated embryo at the fitted strengths (the median distance to the front of the 50), shown
+as Figure~2A shows the \emph{{C.\@ elegans}} lineage: the lineage (X) lies on its Pareto front, and its
+first-, second- and third-cousin shuffles lie above it.
+\textbf{{(B)}} Distance ${d}$ from the lineage to its front relative to the distance of the full-random
+shuffle (0 on the front, 1 as far as random wirings; mean of 50 embryos), against the median cell-state distance
+between a terminal cell and its mother. Each line is one travel level ($D$ at 0, 1/2, 1, 2 and 4 times the
+fitted value; median travel per division in the key); the band is the 5--95\% range of the 50 embryos at
+the fitted travel. Values below $10^{{-5}}$ (embryos on their front) are drawn at the floor.
+\textbf{{(C)}} Position ${u}$ of the lineage's nearest front point (median of 50 embryos; 0 at the travel
+optimum, 1 at the cell-state optimum).
+The \emph{{C.\@ elegans}} lineage (red X and dashed line) sits at its measured median cell-state distance,
+0.39, with relative distance 0.005 and ${u} = 0.24$. At the fitted travel and the real cell-state distance,
+all 50 simulated lineages lie closer to their fronts than the \emph{{C.\@ elegans}} lineage. The real
+distance is reached at a cell-state distance of 0.63 per division, or at 1.7 times the real travel."""
+
+
 AGREED = {"6": figure6}
-DRAFT = {"1": figure1, "2": figure2, "3": figure3, "4": figure4, "7": figure7, "S2": figure_s2}
+DRAFT = {"1": figure1, "2": figure2, "3": figure3, "4": figure4, "7": figure7, "S2": figure_s2, "S3": figure_s3}
 RELEASED = {"5": figure5, "S1": figure_s1}
 BACKLOG = {"7B-C": backlog_figure7bc, "5": figure5_alternative}

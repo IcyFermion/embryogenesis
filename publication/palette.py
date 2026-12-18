@@ -17,6 +17,9 @@ Groups:
   (embryos 1-3, pooled; Figure S1).
 * ``SISTERS``, ``FEATURE_SET``: categories of the cell-state feature figure.
 * ``NEUTRAL``: text, rules and reference lines.
+* ``TRAVEL_LEVEL``: positional-inheritance levels of the simulated-embryo calibration (Figure S3),
+  keyed by multiple of the fitted diffusivity: the real travel in the travel colour, the others a
+  grey ramp, light to dark with travel (a legend names each).
 * ``TREE_DISTANCE``: colormap of the Figure 3 arcs.
 
 The figure families (backlog figures only) still draw with
@@ -92,8 +95,17 @@ NEUTRAL = {
     "dendrogram": "#555555",
 }
 
+# Simulated-embryo calibration (Figure S3): one line per multiple of the fitted diffusivity D*.
+TRAVEL_LEVEL = {
+    "0": "#B4B4B4",
+    "0.5": "#8C8C8C",
+    "1": MEASURE["travel"],      # the real travel per division
+    "2": "#5E5E5E",
+    "4": "#2E2E2E",
+}
+
 GROUPS = {"MEASURE": MEASURE, "NULL": NULL, "FATE": FATE, "TRACKING": TRACKING, "SISTERS": SISTERS,
-          "FEATURE_SET": FEATURE_SET, "NEUTRAL": NEUTRAL}
+          "FEATURE_SET": FEATURE_SET, "NEUTRAL": NEUTRAL, "TRAVEL_LEVEL": TRAVEL_LEVEL}
 
 # Hues shared between a measure and a fate class. Pies sit next to the u and d_LP/d_CP columns in the
 # subtree figure. Kept for now (author, 2026-11-09); the overall theme is decided when the manuscript wraps up.
@@ -108,7 +120,7 @@ def sheet():
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
 
-    columns = (("MEASURE", "NULL"), ("FATE", "TRACKING"), ("SISTERS", "FEATURE_SET", "NEUTRAL"))
+    columns = (("MEASURE", "NULL"), ("FATE", "TRACKING"), ("SISTERS", "FEATURE_SET", "NEUTRAL", "TRAVEL_LEVEL"))
     shared = {f for _, f in SHARED_HUES}
     rows = max(sum(len(GROUPS[g]) + 1 for g in column) for column in columns)
     fig = plt.figure(figsize=(7.4, .2 * rows + .2))

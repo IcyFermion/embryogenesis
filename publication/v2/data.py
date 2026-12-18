@@ -15,6 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from publication.provenance import sha256
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -238,3 +240,44 @@ def tracking_front_distances(t: Terminal) -> dict:
     if abs(distances["pooled"] - primary) > 1e-9:
         raise ValueError(f"Pooled S3 d_LP {distances['pooled']} differs from the primary {primary}")
     return distances
+
+
+SIMULATION_RUNS = ROOT / "terminal_pareto/output/runs/simulated_embryo_v1"
+CALIBRATION_SWEEP = "time_sweep_20261218"
+CALIBRATION_EXAMPLE = "example_embryo_20261218"
+
+
+@dataclass(frozen=True)
+class Calibration:
+    """Simulated-embryo calibration of the front coordinates (lineage-time model; Figure S3)."""
+
+    summary: pd.DataFrame  # one row per (D multiple, ell level): percentiles and means over 50 embryos
+    sims: pd.DataFrame  # one row per embryo and setting
+    record: dict  # sweep provenance: fitted strengths, gate, real pooled readouts, reading
+    front: pd.DataFrame  # the representative embryo's 301-weight front in endpoint coordinates
+    clouds: pd.DataFrame  # its shuffle clouds (family, D1, D2)
+    example: dict  # its seed, metrics and natural point
+
+
+def _checked_simulation_run(name):
+    analysis = SIMULATION_RUNS / name / "analysis"
+    record = json.loads((analysis / "provenance.json").read_text())
+    for file, expected in record["files"].items():
+        if sha256(analysis / file) != expected:
+            raise ValueError(f"Simulation run {name} changed: {file}")
+    return analysis, record
+
+
+def simulated_calibration(sweep=CALIBRATION_SWEEP, example=CALIBRATION_EXAMPLE) -> Calibration:
+    """The lineage-time strength sweep and its representative embryo (``terminal_pareto.simulated_embryo_time_sweep``
+    and ``simulated_embryo_example``): the cohort run's 50 simulated embryos, D at 0-4 times D* by ten time scales
+    at the fitted rho_L; the example is the embryo with the lower-median front fraction at (D*, ell*)."""
+    a, record = _checked_simulation_run(sweep)
+    b, example_record = _checked_simulation_run(example)
+    if example_record["sweep_run"] != sweep:
+        raise ValueError(f"Example {example} was drawn from {example_record['sweep_run']}, not {sweep}")
+    if record["failures"]:
+        raise ValueError(f"Sweep {sweep} has failed settings")
+    return Calibration(summary=pd.read_csv(a / "summary.csv"), sims=pd.read_csv(a / "simulated_readouts.csv"),
+                       record=record, front=pd.read_csv(b / "front.csv"), clouds=pd.read_csv(b / "clouds.csv"),
+                       example=json.loads((b / "example.json").read_text()))

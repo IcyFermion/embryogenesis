@@ -983,3 +983,96 @@ def tracking_figure(projections, references, *, size=(7.4, 7.)):
         ax.set_ylabel(AXIS[1], fontsize=8)
         ax.tick_params(labelsize=7)
     return fig
+
+
+CALIBRATION_FLOOR = 1e-5  # front fractions below this (embryos on their front) are drawn at the floor
+CALIBRATION_LEVELS = ("0", "0.5", "1", "2", "4")  # multiples of the fitted diffusivity D*
+STATE_STEP_LABEL = "Cell-state distance to mother\n(median per division)"
+
+
+def _calibration_lines(ax, summary, column, *, band, floor=None):
+    """One line per travel level over the per-division state distance; the real-travel line carries a 5-95% band."""
+    handles = []
+    for level in CALIBRATION_LEVELS:
+        rows = summary[np.isclose(summary.D_multiple, float(level))].sort_values("state_edge_median_p50")
+        x = rows.state_edge_median_p50.to_numpy()
+        y = rows[column].to_numpy()
+        if floor is not None:
+            y = np.maximum(y, floor)
+        real = level == "1"
+        color = palette.TRAVEL_LEVEL[level]
+        if real and band:
+            low, high = rows[f"{band}_p5"].to_numpy(), rows[f"{band}_p95"].to_numpy()
+            if floor is not None:
+                low, high = np.maximum(low, floor), np.maximum(high, floor)
+            ax.fill_between(x, low, high, color=color, alpha=.16, lw=0, zorder=1)
+        line, = ax.plot(x, y, color=color, lw=1.8 if real else 1.1, marker="o", markersize=3 if real else 2.4,
+                        zorder=4 if real else 3, label=f"{rows.travel_edge_median_p50.iloc[0]:.1f} µm"
+                        + (" (fitted)" if real else ""))
+        handles.append(line)
+    return handles
+
+
+def _calibration_real(ax, x, y, *, label=True):
+    """The real lineage at its measured per-division state distance (X) and its level (dashed), labelled at left."""
+    ax.axhline(y, color=LINEAGE_RED, lw=.7, ls=(0, (3, 2)), zorder=2)
+    ax.scatter(x, y, marker="X", s=55, color=LINEAGE_RED, edgecolor="white", lw=.6, zorder=8)
+    if label:
+        ax.annotate("C. elegans", (0, y), xycoords=("axes fraction", "data"), xytext=(3, 2), textcoords="offset points",
+                    ha="left", va="bottom", color=LINEAGE_RED, fontsize=6.8, style="italic", zorder=9)
+
+
+def calibration_figure(cal, *, size=(7.4, 2.95)):
+    """Figure S3: what the front coordinates measure, calibrated on simulated embryos (lineage-time model).
+
+    A: the representative simulated embryo (lower-median front fraction at the fitted strengths) on its front, with
+    its cousin-shuffle clouds, as Figure 2A shows the real lineage. B: the lineage's distance to its front relative
+    to the full-random shuffle (mean of 50 embryos) against the per-division cell-state distance, one line per
+    travel level; the real-travel line carries the 5-95% range. C: position u on the front (median of 50).
+    The real C. elegans lineage (red X and dashed line) sits at its measured per-division state distance.
+    """
+    real = cal.record["real_pooled"]
+    example = cal.example["metrics"]
+    fig = plt.figure(figsize=size)
+    grid = fig.add_gridspec(1, 3, width_ratios=(1.12, 1, 1), wspace=.62, left=.075, right=.965, top=.9, bottom=.3)
+
+    ax = fig.add_subplot(grid[0, 0])
+    clouds = {f: (cal.clouds[cal.clouds.family == f].D1.to_numpy(), cal.clouds[cal.clouds.family == f].D2.to_numpy())
+              for f in CLOUD_LABELS}
+    full = cal.clouds[cal.clouds.family == "full_random"]
+    front_panel(ax, (cal.front.D1.to_numpy(), cal.front.D2.to_numpy()), (example["natural_D1"], example["natural_D2"]),
+                clouds, (full.D1.to_numpy(), full.D2.to_numpy()), lineage_label="Simulated lineage", inset=False,
+                marker_scale=.7)
+    ax.set_xlabel(AXIS[0], fontsize=7.5)
+    ax.set_ylabel(AXIS[1], fontsize=7.5)
+    ax.tick_params(labelsize=6.8)
+    ax.set_title("A simulated embryo", loc="left", fontsize=8, pad=5)
+    _panel_letter(ax, "A", x=-.3, y=1.04)
+
+    ax = fig.add_subplot(grid[0, 1])
+    handles = _calibration_lines(ax, cal.summary, "front_fraction_mean", band="front_fraction", floor=CALIBRATION_FLOOR)
+    _calibration_real(ax, real["state_edge_median"], real["front_fraction"])
+    ax.set_yscale("log")
+    ax.set_ylim(CALIBRATION_FLOOR / 1.6, .4)
+    ticks = [1e-5, 1e-4, 1e-3, 1e-2, 1e-1]
+    ax.set_yticks(ticks, ["$\\leq\\!10^{-5}$", "$10^{-4}$", "$10^{-3}$", "$10^{-2}$", "$10^{-1}$"])
+    ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    ax.set_ylabel(f"${nt.symbol('natural_front_distance')}$ relative to the\nfull-random shuffle", fontsize=7.5)
+    ax.set_title("Distance to the front", loc="left", fontsize=8, pad=5)
+    _panel_letter(ax, "B", x=-.36, y=1.04)
+
+    ax2 = fig.add_subplot(grid[0, 2])
+    _calibration_lines(ax2, cal.summary, "u_L_p50", band="u_L")
+    _calibration_real(ax2, real["state_edge_median"], real["u_L"], label=False)
+    ax2.set_ylim(-.03, 1.03)
+    ax2.set_ylabel(f"Position ${nt.symbol('canonical_position')}$ on the front", fontsize=7.5)
+    ax2.set_title("Position on the front", loc="left", fontsize=8, pad=5)
+    _panel_letter(ax2, "C", x=-.3, y=1.04)
+    for a in (ax, ax2):
+        a.set_xlabel(STATE_STEP_LABEL, fontsize=7.5)
+        a.set_xlim(0, 1.15)
+        a.tick_params(labelsize=6.8)
+    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(.69, 0), ncol=5, fontsize=6.8,
+               title="Travel per division (median; simulated embryos)", title_fontsize=6.8, frameon=False,
+               handlelength=1.6, columnspacing=1.1)
+    return fig
