@@ -471,13 +471,37 @@ In a git worktree the context cache key (an absolute tracking path) differs,
 so both modules check matrix and source hashes instead of the context
 manifest. `data/embryo*` must be real copies there, not links.
 
-## Simulated-embryo negative control (planned 2026-12-03, run 2026-12-07)
+## Simulated-embryo negative control (planned 2026-12-03, run 2026-12-07, closed 2026-12-18)
 
 Question (author and colleagues, after the 2026-12-02 group talk): does plain cell division
 with neutral, local inheritance already put a lineage close to its Pareto front? A simulated
 embryo grows from a zygote to 500 cells; every cell alive at the end is terminal, and the
 unchanged terminal analysis (`cross_species_analysis.analyze`, exact first-cousin scaling, 301
 weights) runs on the edges from each terminal cell to its mother.
+
+**Status (closed 2026-12-18).** Decided by the author and supervisor on 2026-12-17/18: the paper
+takes a methods framing and presents one simulation result, a calibration of the front
+coordinates, in the supplement. The entries below remain the full record.
+- **In the paper (supplement):**
+  - the lineage-time state model (whole-cohort check, run `cohort_check_20261208`);
+  - its strength sweep (`time_sweep_20261218`).
+  - The supplementary figure is drawn by `publication/v2`.
+- **Kept for a follow-up study** on the mid-embryo layers and gastrulation (`publication/BACKLOG.md`,
+  Parked analyses):
+  - Figure 6 layers against per-layer calibrations (`layers_20261215`);
+  - chimeras (`chimera_20261215`);
+  - inward movement in 28 embryos (`inward_replication_20261215`);
+  - the 105- and 210-protein layers (`layer_panels_20261215`).
+- **Closed and kept for reviewers:**
+  - AR(1), cell types, positional field, early exit and fate switch;
+  - the AR(1) strength sweep;
+  - pairwise swaps;
+  - fate maps and panel-matched recognition.
+  - Every added ingredient kept simulated lineages near their front.
+- **Explainer page and scratch scripts.**
+  - The explainer page is `simulated_embryo_v1/explainer_page/` (git-ignored; `build_page_data.py`
+    writes `data.json`), shared as a private artifact.
+  - The exploratory scripts cited below are git-ignored: `cohort_check_20261208/exploratory/`.
 
 - **Model** (author's decisions 2026-12-07: AR(1) state, calibration to per-edge costs plus a
   grid, random timing only, all edges). A spherical shell with the eggshell's volume (R 17.78

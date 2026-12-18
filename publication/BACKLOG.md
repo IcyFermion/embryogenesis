@@ -186,6 +186,49 @@ use round numbering (layer = 9 − round) and say "edge retention".
   generation, a direction of change per founder; within-founder permutation and the lognormal
   branch mixture for the calibration); a direct test of the convergence reading; what the
   manuscript claims if this holds.
+- **Mid-embryo layers and gastrulation (follow-up study)** (parked 2026-12-18, authors' decision;
+  record and numbers in `terminal_pareto/README.md`, Simulated-embryo negative control, follow-ups
+  of 2026-12-15). Criteria were fixed before each run.
+  - At layers 5-8 of Figure 6, the real lineage sits farther from its front than every calibrated
+    simulation. That includes a chimera with the real tree, timing and positions (all three
+    embryos, 20, 105 and 210 proteins).
+  - Movement of the mid-embryo's size is needed for the gap, but real movement adds no more than
+    random movement of the same size. The height comes from states that barely distinguish a
+    cell's own mother from its first cousins' mothers.
+  - Interior fates move inward at layer 6, replicated in 28 Du-lab embryos. This is gastrulation,
+    recovered rather than discovered.
+  - The sharp layer-6 peak of Figure 6 is specific to the 20-protein panel. With 105 or 210
+    proteins the profile is 0 at layers 3-4, highest at 5-7 and lower at 8.
+  - The paper keeps the layer result as a hypothesis linked to gastrulation. Regenerate from the
+    repository root:
+
+    ```bash
+    python -m terminal_pareto.simulated_embryo_layers --run-id NEW_ID --workers 10
+    python -m terminal_pareto.simulated_embryo_chimera --run-id NEW_ID
+    python -m terminal_pareto.inward_replication --run-id NEW_ID --workers 12
+    python -m terminal_pareto.layer_panels --run-id NEW_ID --workers 12
+    ```
+- **Simulated-embryo variants beyond the supplementary calibration** (closed 2026-12-18; the
+  reviewer defense for "the simulation lacks biology"; record in `terminal_pareto/README.md`).
+  - Every ingredient added kept simulated lineages near their front, with front fractions of
+    about 0.0003-0.006 against the real 0.005. The ingredients were AR(1) inheritance, inherited
+    cell types, a positional signalling field, early exit with a fate switch at the last division,
+    and realistic relatedness (lineage-time). Added biology moved them toward the real value.
+  - Simulated fate maps lack the real inside-outside order of fates.
+  - Real mothers are harder to recognise by state, but on the 105- and 210-protein panels this
+    reduces to the real states' lower dimensionality. With the 20 proteins it is 16% against 23%
+    at matched dimensionality.
+  - Commands, from the repository root:
+
+    ```bash
+    python -m terminal_pareto.simulated_embryo --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_types --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_field --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_exit --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_strength --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_spatial --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_panels --run-id NEW_ID
+    ```
 - **How far rewired mothers move in the tree** (raised while drawing the 2026-12-02 group
   talk; to examine for the manuscript). Cells that change mother at the travel optimum T mostly
   take one from a distant branch, not a close relative: median tree distance between natural
