@@ -8,7 +8,7 @@ includes, ``figN_<stem>_panel.pdf``.
 
 Numbering of 2026-11-10: main Figures 1-7 (1 schematics, 2 terminal front, 3 lineage similarity,
 4 subtrees, 5 cell types, 6 full tree by layer, 7 C. briggsae front), S1 (terminal assignments in four
-tracking geometries), S2 (cell-state features) and Table 1. Captions come from
+tracking geometries), S2 (cell-state features), S3 (simulated-embryo calibration, added 2026-12-18) and Table 1. Captions come from
 ``publication.v2.captions``: agreed, drafts in the v1 style awaiting review, or the released captions
 of Figure 5 and S1 carried over unchanged. ``backlog/`` holds the v2 page 7B-C (C. briggsae against
 C. elegans) and the Figure 5 version that ``captions.FIGURE5_PANEL_D`` does not choose; every other figure kept as a backup is recorded, with its command, in
@@ -57,7 +57,7 @@ HISTORY = "history.json"  # promotions, oldest first
 # Figures of the set, all drawn by the v2 manuscript-mode build: number -> stem.
 MAIN = {"1": "fig1_overview", "2": "fig2_terminal_pareto", "3": "fig3_lineage_similarity", "4": "fig4_subtrees",
         "5": "fig5_cell_types", "6": "fig6_full_tree_layers", "7": "fig7_briggsae",
-        "S1": "figS1_tracking_robustness", "S2": "figS2_cell_state_features"}
+        "S1": "figS1_tracking_robustness", "S2": "figS2_cell_state_features", "S3": "figS3_simulated_calibration"}
 # v2 pages kept in reserve: number printed -> (v2 build stem, stem in backlog/, note for the set's README).
 BACKLOG_V2 = {
     "7B--C": ("backlog_fig7BC_briggsae_counterparts", "fig7BC_briggsae_counterparts",

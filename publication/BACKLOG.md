@@ -112,6 +112,131 @@ use round numbering (layer = 9 − round) and say "edge retention".
 
 ## Parked analyses
 
+- **Neutral-inheritance calibration of the terminal readouts** (2026-12-03, prompted by the
+  group talk's null-model criticism; scratch, to discuss before any manuscript change). Keep the
+  275 real mothers (positions in all three embryos, protein states) and rebuild each daughter as
+  mother + a random change, so nothing is optimized; rerun the identical readouts on 200 such
+  embryos per model (20 for the travel-matched null). **This changes the terminal outcome**
+  (daughters are regenerated), so it breaks the analysis's rule that every terminal cell keeps
+  its identity, position and state; it calibrates what the readouts can show, and is not a null
+  for the paper's question (author, 2026-12-03). Two neutral models: real terminal changes
+  reshuffled between mothers (space and state from one edge, sister pairs together; keeps the real
+  step sizes, so travel matches are partly built in) and Gaussian changes with the same second
+  moments (lighter tails). A readout counts as a departure only if the real value falls outside
+  the middle 90% on the same side under both models. Real (reshuffled / Gaussian medians):
+  - Real lineage better than inheritance under both models: none of ten readouts.
+  - No better: d_LP 0.011 (0.008 / 0.002), z_T against first cousins −9.7 (−9.1 / −9.5),
+    similarity at T 0.71 (0.71 / 0.93), travel above T 8.8% (8.4% / 0.7%).
+  - Worse under both, all on cell state: maximum similarity 0.83 (0.92 / 0.985), cell-state cost
+    above S 36.5% (23.4% / 17.5%), z_S −4.9 (−6.2 / −5.8), d_CP 0.127 (0.179 / 0.233).
+  - Model-dependent, not findings: u 0.23 (0.34 / 0.15) and the travel-matched null's z −7.7
+    (−10.1 / −3.0); that z also moves between runs (−11.3 and −7.7 for the real lineage).
+
+  Reading: closeness to the front and the wins over cousin shuffles show inheritance, not a
+  balance of two costs; real daughters are harder to recognise from their mother's state than
+  inherited ones (one reading: states converge across lineages toward shared fates, untested).
+  The September Brownian/Gaussian references (`full_tree_pareto/README.md`, `methods/*.tex`,
+  `BRANCH_VARIABILITY_SENSITIVITY.md`) compared total costs on the fixed tree and were never
+  wiring nulls; this reuses their ingredient as a calibration instead. Source (outside this repo,
+  in the gitignored talk folder): `talks/2026-12-02-qbio-group/feedback/neutral_inheritance.py`,
+  run from the repository root (about 13 min; writes `neutral_inheritance.json`); write-up in
+  section 4 of the talk-feedback page. Fronts there scale costs by the lineage's totals, not by
+  first-cousin-null SDs, so real readouts differ slightly from the official ones (u 0.232 against
+  0.243).
+
+  Fixed-outcome null (same day; keeps every mother and terminal cell, so it respects the rule
+  above). A wiring is scored by the likelihood neutral inheritance gives the observed outcome:
+  daughter = mother + change, sisters sharing part of it (shared change s and split +-h, fitted
+  to the 103 sister pairs with Ledoit-Wolf shrinkage; the 69 single daughters as one daughter of
+  a pair, scale refitted), Gaussian or Student t (nu 5.3 shared, 7.2 split). Each kind runs with
+  one size of change for every cell (the simple neutral model) and with one size factor per
+  founder group of the mother (AB; MS; C, D, E and P4 together), fitted with the rest. Local
+  moves cannot sample this posterior globally (from random starts the chains stall in a glassy
+  phase), so chains start at the real wiring and rewire it by likelihood; 40 outcomes per
+  version simulated from the fitted model, refitted and run identically, calibrate it.
+  Departure under a version: fewer than 5% of simulated outcomes as far out; finding: departs
+  under all four.
+  - The simple neutral model is rejected under both kinds of change: the rewiring moves 6.9%
+    (Gaussian) / 15% (t) of daughters, simulated at most 1.0% / 6.2% (0 of 40); the real wiring
+    is less plausible than all its rewirings (simulated 1 of 40 / 0 of 40). This shows the model
+    misses something, not that the lineage is optimized (framing agreed 2026-12-03).
+  - Founder sizes are real but do not rescue it: relative to AB, the variance of change is 0.40
+    / 0.33 for MS and 0.62 / 0.50 for C, D, E and P4 (log-likelihood +87 / +20 for two
+    parameters), and with them the rewiring moves more daughters, 9.6% / 18% (simulated at most
+    2.5% / 5.2%, 0 of 40; real wiring less plausible than every rewiring, 0 of 40). Over 90% of
+    moved AB and MS daughters stay within their founder group, so the misfit acts within
+    lineages (sublineage rates, direction of change, or optimization).
+  - Model-dependent, not findings: rewirings travel more (+1.5%, +4.1%, +12%, +15%) and sit
+    further from the front, but under both Gaussian versions rewirings of simulated outcomes
+    mostly travel more too (14 of 39 and 7 of 40 as consistently); under both t versions they
+    trade travel for state (state −1.8% / −1.7%), which no simulated outcome shows. Rank tests
+    alone overstate this (simulated chains barely move and tie with the truth); the direction
+    check counts only rewirings that differ from the truth.
+  - Caveats: local; under t, runs from shuffled starts reach likelihoods as high or higher and
+    also travel more (1.12-1.26); t runs from the real wiring disagree with one size (R-hat up
+    to 1.5), agree with founder sizes (1.02); the likelihood uses covariance-scaled changes, not
+    the analysis costs. Source: `talks/2026-12-02-qbio-group/feedback/fixed_outcome.py` (about
+    15 min on 32 cores; writes `fixed_outcome.json`); write-up in section 5 of the
+    talk-feedback page.
+
+  Open: which AB and MS daughters the fixed-outcome rewiring moves (cousins, shared fates); a
+  global sampler (tempering over sister-pair assignments); port both tests as `terminal_pareto`
+  add-on runs with pipeline scaling and cached seeds; subtrees (24 cells or more),
+  *C. briggsae* and the full-tree layers; finer neutral models (sizes per sublineage or
+  generation, a direction of change per founder; within-founder permutation and the lognormal
+  branch mixture for the calibration); a direct test of the convergence reading; what the
+  manuscript claims if this holds.
+- **Mid-embryo layers and gastrulation (follow-up study)** (parked 2026-12-18, authors' decision;
+  record and numbers in `terminal_pareto/README.md`, Simulated-embryo negative control, follow-ups
+  of 2026-12-15). Criteria were fixed before each run.
+  - At layers 5-8 of Figure 6, the real lineage sits farther from its front than every calibrated
+    simulation. That includes a chimera with the real tree, timing and positions (all three
+    embryos, 20, 105 and 210 proteins).
+  - Movement of the mid-embryo's size is needed for the gap, but real movement adds no more than
+    random movement of the same size. The height comes from states that barely distinguish a
+    cell's own mother from its first cousins' mothers.
+  - Interior fates move inward at layer 6, replicated in 28 Du-lab embryos. This is gastrulation,
+    recovered rather than discovered.
+  - The sharp layer-6 peak of Figure 6 is specific to the 20-protein panel. With 105 or 210
+    proteins the profile is 0 at layers 3-4, highest at 5-7 and lower at 8.
+  - The paper keeps the layer result as a hypothesis linked to gastrulation. Regenerate from the
+    repository root:
+
+    ```bash
+    python -m terminal_pareto.simulated_embryo_layers --run-id NEW_ID --workers 10
+    python -m terminal_pareto.simulated_embryo_chimera --run-id NEW_ID
+    python -m terminal_pareto.inward_replication --run-id NEW_ID --workers 12
+    python -m terminal_pareto.layer_panels --run-id NEW_ID --workers 12
+    ```
+- **Simulated-embryo variants beyond the supplementary calibration** (closed 2026-12-18; the
+  reviewer defense for "the simulation lacks biology"; record in `terminal_pareto/README.md`).
+  - Every ingredient added kept simulated lineages near their front, with front fractions of
+    about 0.0003-0.006 against the real 0.005. The ingredients were AR(1) inheritance, inherited
+    cell types, a positional signalling field, early exit with a fate switch at the last division,
+    and realistic relatedness (lineage-time). Added biology moved them toward the real value.
+  - Simulated fate maps lack the real inside-outside order of fates.
+  - Real mothers are harder to recognise by state, but on the 105- and 210-protein panels this
+    reduces to the real states' lower dimensionality. With the 20 proteins it is 16% against 23%
+    at matched dimensionality.
+  - Commands, from the repository root:
+
+    ```bash
+    python -m terminal_pareto.simulated_embryo --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_types --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_field --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_exit --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_strength --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_spatial --run-id NEW_ID
+    python -m terminal_pareto.simulated_embryo_panels --run-id NEW_ID
+    ```
+- **How far rewired mothers move in the tree** (raised while drawing the 2026-12-02 group
+  talk; to examine for the manuscript). Cells that change mother at the travel optimum T mostly
+  take one from a distant branch, not a close relative: median tree distance between natural
+  and assigned mother 9 divisions (IQR 5-13, max 18), only 14% within 2, for 81 of 275 cells.
+  M: 46 cells, median 8 (IQR 4-13), 17% within 2. S: 223 cells, median 14 (IQR 8-16), 5% within
+  2. Source: `data.edge_changes(t, w).tree_distance` in `publication/v2/data.py` at
+  `t.travel_optimum`, `t.maximum` and `t.state_optimum`. Open: whether this contrast with the
+  71% similarity at T is local (nearby cells on another branch) and what null to compare against.
 - **Significance of sibling separation (S2).** Report Cohen's d with a p-value? Exploratory
   numbers (a scratch script; redo in an add-on module): one-sided Mann-Whitney AUC 0.76 / 0.69
   / 0.60 for the top-20, HV pool and whole panel. Plain permutation p of d: 0.0009 / 0.004 /
