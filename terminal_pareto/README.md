@@ -709,6 +709,36 @@ weights) runs on the edges from each terminal cell to its mother.
     needs optimization on top to sit this close to its front; it does not. It cannot test whether
     the strengths themselves are optimized, because a model fitted to them takes that closeness
     over. The fixed-outcome shuffles stay the hypothesis tests; the simulations are calibrations.
+- **Supplementary calibration: lineage-time strength sweep** (decision of the author and
+  supervisor, 2026-12-17/18: the paper presents one calibration, in the supplement, with the
+  lineage-time state model). `simulated_embryo_time_sweep.py`, run `time_sweep_20261218`; design
+  fixed before the run (module docstring).
+  - Setup:
+    - the cohort run's 50 embryos;
+    - D at 0, 1/2, 1, 2 and 4 D*;
+    - ell at rho_L* (sisters 0.17-0.21 at every level) at 0.25, 0.5, 0.75, 1, 2 and 4 cycles, with
+      no time decay, and fitted to the real edge-cost quartiles (2.35, 1.32 and 0.82 cycles).
+  - The gate reproduces the cohort run's lineage-time d_LP, d_CP, d_full_random and u (6e-13). No
+    setting failed; about 10 minutes on 30 workers.
+  - f rises as either inheritance weakens.
+    - At the real travel, 86-96% of embryos sit on their front up to a state change of 0.25. Mean
+      f is 0.0005 at the real median state change, 0.0066 at the upper quartile and 0.027 without
+      inheritance from the mother (ell 0.25).
+    - At the real median state change, f is 0 at D = 0 (82% of embryos on the front), then 0.0002,
+      0.0005, 0.0016 and 0.0063 at 1/2, 1, 2 and 4 D*.
+  - The real f (0.005) is reached at a state change of 0.63 at the real travel, or at 4.1 um per
+    edge (1.7 times the real) at the real state change. The AR(1) sweep gave 0.65 and 4.3 um, so
+    the mapping from per-edge magnitudes to f does not depend on the state model.
+  - u runs from 1 (the cell-state end: states barely change, similarity at the state optimum 1.0)
+    to 0 (the travel end: no state inheritance from the mother). It rises with D at a fixed ell,
+    so it measures how strongly position is inherited relative to state. AR(1) agrees at the real
+    travel: 0.45 against 0.46 at the median state change, 0.17 against 0.20 at the upper quartile.
+  - Post hoc (not among the readouts fixed before the run): at the real travel and a state change
+    of 0.55-0.67, the model also gives the real u (0.31-0.20; real 0.24), similarity at the state
+    optimum (0.33-0.16; 0.19) and maximum similarity (0.92-0.84; 0.83). The cousin cloud does not
+    match (0.10 against 0.045). Read through the model, the real lineage's coordinates correspond
+    to the real travel with an effective state change per division of about 0.6, above the measured
+    median of 0.39. This agrees with the weak own-mother recognition above.
 - **Edge-level trade-off: pairwise swaps (exploratory, 2026-12-10).** Colleagues asked what in the
   data suggests a trade-off between travel and cell-state cost.
   - Across the 275 real edges the extremes go the wrong way: the 10% of edges with the most travel
@@ -895,6 +925,10 @@ weights) runs on the edges from each terminal cell to its mother.
   `simulated_embryo_strength.py` (tests `test_simulated_embryo_strength.py`), run
   `simulated_embryo_v1/strength_sweep_20261210/analysis/` (`simulated_readouts.csv` one row per
   embryo and setting, `summary.csv`, `provenance.json` with the gate), about 2 minutes.
+  Lineage-time strength sweep (supplementary calibration): `simulated_embryo_time_sweep.py`
+  (tests `test_simulated_embryo_time_sweep.py`), run `simulated_embryo_v1/time_sweep_20261218/analysis/`
+  (`simulated_readouts.csv` one row per embryo and setting, `summary.csv`, `provenance.json`
+  with the fitted ell, gate, real reference and reading), about 10 minutes.
   Follow-ups of 2026-12-15, each with its tests (`test_<module>.py`) and a `page_summary.json` or
   `findings.md`: spatial, run `spatial_fates_20261215` (`real_spatial.csv`, `simulated_spatial.csv`,
   `real_state_fate.csv`, `simulated_state_fate.csv`, `summary.csv`), about 1 minute; layers, run
@@ -922,6 +956,7 @@ python -m terminal_pareto.simulated_embryo_field --run-id NEW_ID  # with a posit
 python -m terminal_pareto.simulated_embryo_cohort --run-id NEW_ID # whole-cohort check, lineage-time model
 python -m terminal_pareto.simulated_embryo_exit --run-id NEW_ID   # early exit and fate switch; checks the cohort run
 python -m terminal_pareto.simulated_embryo_strength --run-id NEW_ID  # f against D and rho; checks the neutral run
+python -m terminal_pareto.simulated_embryo_time_sweep --run-id NEW_ID  # lineage-time: readouts against D and ell (supplement)
 python -m terminal_pareto.simulated_embryo_spatial --run-id NEW_ID   # fate maps, real against simulated
 python -m terminal_pareto.simulated_embryo_layers --run-id NEW_ID --workers 10  # Figure 6 layers, per-layer calibration
 python -m terminal_pareto.simulated_embryo_panels --run-id NEW_ID    # panel-matched mother recognition
@@ -931,6 +966,7 @@ python -m terminal_pareto.layer_panels --run-id NEW_ID --workers 12  # Figure 6 
 python -m unittest terminal_pareto.test_simulated_embryo terminal_pareto.test_simulated_embryo_types \
     terminal_pareto.test_simulated_embryo_field terminal_pareto.test_simulated_embryo_cohort \
     terminal_pareto.test_simulated_embryo_exit terminal_pareto.test_simulated_embryo_strength \
+    terminal_pareto.test_simulated_embryo_time_sweep \
     terminal_pareto.test_simulated_embryo_spatial terminal_pareto.test_simulated_embryo_layers \
     terminal_pareto.test_simulated_embryo_panels terminal_pareto.test_simulated_embryo_chimera \
     terminal_pareto.test_inward_replication terminal_pareto.test_layer_panels
@@ -952,7 +988,7 @@ displayed as `d_CP`, null mean `C`) and Table 1 formatting are in
 | `subtree_symmetry.py`, `subtree_symmetry_robustness.py` | Track D: mirrored pairs, subtree comparison and cell tables (runs `subtree_symmetry_v1/pairing_20261014`, `compare_20261015`, `cells_20261015`, `robustness_20261015`) |
 | `apoptosis_sensitivity.py`, `apoptosis_subtree_control.py`, `apoptosis_single_deaths.py` | Track D4: apoptotic-cell variants and matched controls (runs `subtree_symmetry_v1/apoptosis_*`) |
 | `cohort_sensitivity.py` | Track D7: the 321-edge cohort check (`cohort_sensitivity_v1/embryonic_terminals_20261108`) |
-| `simulated_embryo.py`, `simulated_embryo_types.py`, `simulated_embryo_field.py`, `simulated_embryo_cohort.py`, `simulated_embryo_exit.py`, `simulated_embryo_strength.py` and their tests | Simulated-embryo negative control: neutral, with terminal cell types, with a positional field, whole-cohort check with a lineage-time model, early exit with a fate switch, front fraction against the calibrated strengths (`simulated_embryo_v1/neutral_ar1_20261207`, `fate_types_20261207`, `positional_field_20261208`, `cohort_check_20261208`, `exit_switch_20261209`, `strength_sweep_20261210`) |
+| `simulated_embryo.py`, `simulated_embryo_types.py`, `simulated_embryo_field.py`, `simulated_embryo_cohort.py`, `simulated_embryo_exit.py`, `simulated_embryo_strength.py`, `simulated_embryo_time_sweep.py` and their tests | Simulated-embryo negative control: neutral, with terminal cell types, with a positional field, whole-cohort check with a lineage-time model, early exit with a fate switch, front fraction against the calibrated strengths (`simulated_embryo_v1/neutral_ar1_20261207`, `fate_types_20261207`, `positional_field_20261208`, `cohort_check_20261208`, `exit_switch_20261209`, `strength_sweep_20261210`; supplementary calibration `time_sweep_20261218`) |
 | `simulated_embryo_spatial.py`, `simulated_embryo_layers.py`, `simulated_embryo_panels.py`, `simulated_embryo_chimera.py`, `inward_replication.py`, `layer_panels.py` and their tests | Follow-ups of 2026-12-15: fate maps real against simulated, Figure 6 layers with per-layer calibration and direction tests, panel-matched mother recognition, chimeric embryos, replication of the inward movement in 28 independent embryos, Figure 6 layers with 105 and 210 proteins (`simulated_embryo_v1/spatial_fates_20261215`, `layers_20261215`, `panel_matched_20261215`, `chimera_20261215`, `inward_replication_20261215`, `layer_panels_20261215`) |
 | `fig2_fig3_*.py`, `fig5_table1_*.py`, `fig6a_*.py`, `fig6bc_*.py`, `figS3_cross_geometry.py` | Analyses behind the figures (historical file names). `fig5_table1_*` and `figS3_cross_geometry.py` stay byte-identical because validators pin their source; they still write presentation side-files, which the pipeline discards |
 | `data_loader.py`, `pareto_engine.py`, `lineage_metrics.py`, `subtree_analysis.py`, `subtree_explore.py` | Shared analysis support; `plot_style.py` re-exports `publication/style.py` for historical scripts |
