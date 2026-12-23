@@ -277,7 +277,7 @@ Note~1) divide, move and inherit cell states with no optimization. Their diffusi
 model are fitted to the real median travel and cell-state distance per terminal edge, with sisters as similar as
 real terminal sisters. Each of 50 embryos is analyzed exactly as the \emph{{C.\@ elegans}} lineage.
 \textbf{{(A)}} A simulated embryo at the fitted strengths (the median distance to the front of the 50), drawn as
-in Figure~2A: its lineage (X) lies on its Pareto front, and its first-, second- and third-cousin shuffles lie
+in Figure~2A: its lineage (green dot) lies on its Pareto front, and its first-, second- and third-cousin shuffles lie
 farther away.
 \textbf{{(B)}} Distance ${d}$ from the lineage to its front relative to the distance of the full-random shuffle
 (0 on the front, 1 as far as random wirings; mean of 50 embryos), against the median cell-state distance between a
@@ -286,10 +286,11 @@ median travel per division in the key); the band is the 5--95\% range of the 50 
 Values below $10^{{-5}}$ (embryos on their front) are drawn at the floor.
 \textbf{{(C)}} Position ${u}$ of the lineage's nearest front point (median of 50 embryos; 0 at the travel
 optimum, 1 at the cell-state optimum).
-The \emph{{C.\@ elegans}} lineage (red X and dashed line) sits at its measured median cell-state distance,
-0.39, with relative distance 0.005 and ${u} = 0.24$. At the fitted travel and the real cell-state distance, all
-50 simulated lineages lie closer to their fronts than the \emph{{C.\@ elegans}} lineage. The real distance is
-reached at a cell-state distance of 0.63 per division, or at 1.7 times the real travel."""
+The \emph{{C.\@ elegans}} lineage (real lineage, red X) and the simulations fitted to it (green dot) have the same median
+travel and cell-state distance per division (0.39), so they are compared vertically (dotted line): the
+\emph{{C.\@ elegans}} lineage lies farther from its front (relative distance 0.005; all 50 simulated lineages are
+closer) and nearer the travel optimum (${u} = 0.24$). Simulated embryos reach the real distance to the front only
+when they inherit less: at a cell-state distance of 0.63 per division, or at 1.7 times the real travel."""
 
 
 AGREED = {"6": figure6}
