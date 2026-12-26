@@ -63,10 +63,19 @@ class V2Tests(unittest.TestCase):
         record = dict(real_pooled=dict(state_edge_median=0.393, front_fraction=0.0050015, u_L=0.2433),
                       reading=dict(edge_cost_at_real_f=0.6307, travel_at_real_f=4.0913),
                       targets=dict(travel_edge_median=2.3882))
-        cal = Calibration(summary=summary, sims=None, record=record, front=None, clouds=None, example=dict(of=50))
+        order = dict(real_fate=[0.496, 0.531, 0.475], pseudo_types=dict(median=0.0254, max=0.1161),
+                     all_real_above_all_simulated=True, all_real_state_clusters_above_all_simulated=True)
+        cal = Calibration(summary=summary, sims=None, record=record, front=None, clouds=None, example=dict(of=50),
+                          types=pd.DataFrame(dict(type=list("abcdef"))), types_record=dict(reading=order, n_embryos=50),
+                          real_cells=None, simulated_cells=None)
         claims = figure_s3_claims(cal)
-        self.assertEqual(claims, ["0.39", "0.005", "= 0.24", "0.63 per division", "1.7 times the real travel"])
+        self.assertEqual(claims, ["0.39", "0.005", "= 0.24", "0.63 per division", "1.7 times the real travel",
+                                  "48--53\\%", "3\\%", "at most 12\\%"])
         self.assertTrue(all(claim in captions.figure_s3() for claim in claims))
+        order["all_real_above_all_simulated"] = False
+        with self.assertRaises(ValueError):
+            figure_s3_claims(cal)
+        order["all_real_above_all_simulated"] = True
         summary.loc[0, "share_as_far_as_real"] = 0.02
         with self.assertRaises(ValueError):
             figure_s3_claims(cal)

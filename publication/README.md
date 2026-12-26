@@ -27,7 +27,7 @@ Table 1, and nothing is taken from another figure set.
 | 7 | *C. briggsae* terminal front | draft |
 | S1 | Terminal assignments in four tracking geometries | released |
 | S2 | Cell-state feature selection (Track A) | draft |
-| S3 | Simulated-embryo calibration of the front coordinates (lineage-time model; added 2026-12-18): one simulated embryo on its front (A), distance to the front (B) and position u (C) against inheritance strengths, the real lineage marked; runs `time_sweep_20261218` and `example_embryo_20261218` of `terminal_pareto/output/runs/simulated_embryo_v1`, hash-checked | draft |
+| S3 | Simulated embryos as an alternative explanation of closeness to the front (lineage-time model; added 2026-12-18, panel D 2026-12-26): one simulated embryo on its front (A), distance to the front (B) and position u (C) against inheritance strengths, the real lineage marked; depth of terminal cells by fate class, real against state clusters of the simulated embryos (D); runs `time_sweep_20261218`, `example_embryo_20261218` and `pseudotypes_20261226` of `terminal_pareto/output/runs/simulated_embryo_v1`, hash-checked | draft |
 | Table 1 | Per-subtree statistics; r lives here | released, citing Figure 4 |
 
 The set holds one standalone wrapper per figure (`figN_<stem>.tex` with caption

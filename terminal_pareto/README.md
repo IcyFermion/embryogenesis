@@ -932,6 +932,16 @@ coordinates, in the supplement. The entries below remain the full record.
     mothers' state cost 0.22 against 0.12, coupling without epithelium and deaths +0.15 against
     -0.08. Ingredients that act on states (signals, asymmetric segregation, fate decisions) are out
     of its reach; a chimera with a positional signal on states would be one more calibration.
+- **Pseudo-types by depth** (2026-12-26, author's request for Figure S3D; `simulated_embryo_pseudotypes.py`,
+  run `pseudotypes_20261226`). Same 50 embryos and lineage-time states as the sweep at the fitted strengths
+  (gate 5e-15), no preset types: the 500 terminal states are clustered into six groups with the relative
+  sizes of the six major real fate classes (size-constrained k-means), without using positions. Depth is
+  the percentile of the normalized distance from the centre. Type explains 48-53% of the variance in depth
+  in the three real embryos (chance-corrected) and 3% (median; at most 12%) in the simulated ones; muscle
+  and gut sit inside (0.18), epithelium and glia outside (0.67, 0.77), every pseudo-type at about 0.5.
+  Controls: the same clustering of the real cells' 20 proteins still gives 17-21%, above every simulated
+  embryo; unconstrained k-means on the simulated states gives 2% (at most 11%). The model's states never
+  read position, so the absence of order is expected; the panel shows what the model leaves out.
 - **Code and outputs.** `simulated_embryo.py` (tests `test_simulated_embryo.py`); run
   `output/runs/simulated_embryo_v1/neutral_ar1_20261207/analysis/` (`real_reference.csv`,
   `calibration_travel.csv`, `simulated_readouts.csv` one row per embryo and setting,
@@ -958,7 +968,11 @@ coordinates, in the supplement. The entries below remain the full record.
   with the fitted ell, gate, real reference and reading), about 10 minutes. Representative embryo
   for Figure S3: `simulated_embryo_example.py` (tests `test_simulated_embryo_example.py`), run
   `simulated_embryo_v1/example_embryo_20261218/analysis/` (`front.csv`, `clouds.csv`,
-  `example.json`, `provenance.json`), a few seconds.
+  `example.json`, `provenance.json`), a few seconds. Pseudo-types for Figure S3D:
+  `simulated_embryo_pseudotypes.py` (tests `test_simulated_embryo_pseudotypes.py`), run
+  `simulated_embryo_v1/pseudotypes_20261226/analysis/` (`real_readouts.csv`, `real_cells.csv`,
+  `simulated_readouts.csv`, `simulated_cells.csv`, `summary.csv`, `provenance.json` with the gate and
+  reading), a few seconds.
   Follow-ups of 2026-12-15, each with its tests (`test_<module>.py`) and a `page_summary.json` or
   `findings.md`: spatial, run `spatial_fates_20261215` (`real_spatial.csv`, `simulated_spatial.csv`,
   `real_state_fate.csv`, `simulated_state_fate.csv`, `summary.csv`), about 1 minute; layers, run

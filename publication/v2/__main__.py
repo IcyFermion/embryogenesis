@@ -161,9 +161,17 @@ def figure_s3_claims(cal):
         raise ValueError("Figure S3 states that every simulated lineage at the fitted strengths is closer than the real one")
     if int(matched.n_embryos) != 50 or cal.example["of"] != 50:
         raise ValueError("Figure S3 states 50 embryos")
+    order = cal.types_record["reading"]
+    if not (order["all_real_above_all_simulated"] and order["all_real_state_clusters_above_all_simulated"]):
+        raise ValueError("Figure S3 states that types are ordered by depth in every real and no simulated embryo")
+    if cal.types_record["n_embryos"] != 50 or len(cal.types) != 6:
+        raise ValueError("Figure S3 states six types in 50 embryos")
+    share = lambda x: f"{100 * x:.0f}"
     travel = reading["travel_at_real_f"] / cal.record["targets"]["travel_edge_median"]
     return [f"{real['state_edge_median']:.2f}", f"{real['front_fraction']:.3f}", f"= {real['u_L']:.2f}",
-            f"{reading['edge_cost_at_real_f']:.2f} per division", f"{travel:.1f} times the real travel"]
+            f"{reading['edge_cost_at_real_f']:.2f} per division", f"{travel:.1f} times the real travel",
+            f"{share(min(order['real_fate']))}--{share(max(order['real_fate']))}\\%",
+            f"{share(order['pseudo_types']['median'])}\\%", f"at most {share(order['pseudo_types']['max'])}\\%"]
 
 
 def figure_s3(out, manuscript=False):
