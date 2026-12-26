@@ -15,6 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from publication.provenance import sha256
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -238,3 +240,57 @@ def tracking_front_distances(t: Terminal) -> dict:
     if abs(distances["pooled"] - primary) > 1e-9:
         raise ValueError(f"Pooled S3 d_LP {distances['pooled']} differs from the primary {primary}")
     return distances
+
+
+SIMULATION_RUNS = ROOT / "terminal_pareto/output/runs/simulated_embryo_v1"
+CALIBRATION_SWEEP = "time_sweep_20261218"
+CALIBRATION_EXAMPLE = "example_embryo_20261218"
+CALIBRATION_TYPES = "pseudotypes_20261226"
+
+
+@dataclass(frozen=True)
+class Calibration:
+    """Simulated-embryo calibration of the front coordinates (lineage-time model; Figure S3)."""
+
+    summary: pd.DataFrame  # one row per (D multiple, ell level): percentiles and means over 50 embryos
+    sims: pd.DataFrame  # one row per embryo and setting
+    record: dict  # sweep provenance: fitted strengths, gate, real pooled readouts, reading
+    front: pd.DataFrame  # the representative embryo's 301-weight front in endpoint coordinates
+    clouds: pd.DataFrame  # its shuffle clouds (family, D1, D2)
+    example: dict  # its seed, metrics and natural point
+    types: pd.DataFrame  # one row per major fate class: mean depth, real (range of 3 embryos) and simulated (5-95%)
+    types_record: dict  # pseudo-type provenance: classes, sizes, radial order (reading)
+    real_cells: pd.DataFrame  # depth and class of the real terminal cells, per tracked embryo
+    simulated_cells: pd.DataFrame  # depth and pseudo-type of the representative embryo's terminal cells
+
+
+def _checked_simulation_run(name):
+    analysis = SIMULATION_RUNS / name / "analysis"
+    record = json.loads((analysis / "provenance.json").read_text())
+    for file, expected in record["files"].items():
+        if sha256(analysis / file) != expected:
+            raise ValueError(f"Simulation run {name} changed: {file}")
+    return analysis, record
+
+
+def simulated_calibration(sweep=CALIBRATION_SWEEP, example=CALIBRATION_EXAMPLE, types=CALIBRATION_TYPES) -> Calibration:
+    """The lineage-time strength sweep and its representative embryo (``terminal_pareto.simulated_embryo_time_sweep``
+    and ``simulated_embryo_example``): the cohort run's 50 simulated embryos, D at 0-4 times D* by ten time scales
+    at the fitted rho_L; the example is the embryo with the lower-median front fraction at (D*, ell*). Panel D reads the pseudo-types of the same
+    embryos (``simulated_embryo_pseudotypes``)."""
+    a, record = _checked_simulation_run(sweep)
+    b, example_record = _checked_simulation_run(example)
+    if example_record["sweep_run"] != sweep:
+        raise ValueError(f"Example {example} was drawn from {example_record['sweep_run']}, not {sweep}")
+    if record["failures"]:
+        raise ValueError(f"Sweep {sweep} has failed settings")
+    c, types_record = _checked_simulation_run(types)
+    if types_record["sweep_run"] != sweep:
+        raise ValueError(f"Pseudo-types {types} come from {types_record['sweep_run']}, not {sweep}")
+    chosen = json.loads((b / "example.json").read_text())
+    simulated_cells = pd.read_csv(c / "simulated_cells.csv")
+    return Calibration(summary=pd.read_csv(a / "summary.csv"), sims=pd.read_csv(a / "simulated_readouts.csv"),
+                       record=record, front=pd.read_csv(b / "front.csv"), clouds=pd.read_csv(b / "clouds.csv"),
+                       example=chosen, types=pd.read_csv(c / "summary.csv"), types_record=types_record,
+                       real_cells=pd.read_csv(c / "real_cells.csv"),
+                       simulated_cells=simulated_cells[simulated_cells.seed == chosen["seed"]].reset_index(drop=True))

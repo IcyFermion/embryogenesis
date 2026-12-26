@@ -15,6 +15,8 @@ the style of the v1 baseline, for review:
   nothing matched to C. elegans).
 - Figure 3 is new; S2 takes its facts from Track A
   (``terminal_pareto/METHODS_cell_state_representation.md``).
+- S3 (2026-12-18) is the simulated-embryo calibration that the authors chose for the
+  supplement (lineage-time model; ``terminal_pareto/README.md``, simulated-embryo section).
 ``RELEASED`` holds the released captions of Figure 5 (released Figure 6, cell types)
 and S1 (released S3, four tracking geometries), unchanged; they moved here on
 2026-11-13, when both figures were redrawn in the v2 style. Figure 5A became lines
@@ -265,7 +267,37 @@ performance in unmeasured embryos; the earlier leave-one-geometry-out check
 improved held-out travel in only 2 of 12 settings."""
 
 
+def figure_s3() -> str:
+    """Draft caption of the simulated embryos (lineage-time model; runs ``time_sweep_20261218``,
+    ``example_embryo_20261218`` and ``pseudotypes_20261226``), as drafted for Overleaf beside Supplementary Note 1
+    (2026-12-26: an alternative explanation, with panel D on what the model lacks). The build checks its numbers
+    against the runs (``__main__.figure_s3_claims``)."""
+    d, u = nt.symbol("natural_front_distance"), nt.symbol("canonical_position")
+    return rf"""\textbf{{Simulated embryos also lie close to their Pareto fronts, but lack spatially organized cell types.}}
+In the simulated embryos (Supplementary Note~1), cells divide, move locally and pass part of their state to their
+daughters. Median travel and cell-state distance per terminal edge, and the similarity of terminal sisters, are
+fitted to the real embryo.
+\textbf{{(A)}} A simulated embryo (the median distance to the front of 50), drawn as in Figure~2A: its lineage
+(green dot) lies on its Pareto front, and its cousin shuffles lie farther away.
+\textbf{{(B)}} Distance ${d}$ from the lineage to its front relative to the distance of the full-random shuffle
+(0 on the front, 1 as far as random wirings; mean of 50 embryos), against the median cell-state distance between a
+terminal cell and its mother. Each line is one travel level; the band is the 5--95\% range of the 50 embryos at the
+fitted travel. Values below $10^{{-5}}$ are drawn at the floor.
+\textbf{{(C)}} Position ${u}$ of the lineage's nearest front point (median of 50 embryos; 0 at the travel
+optimum, 1 at the cell-state optimum). In B and C, the \emph{{C.\@ elegans}} lineage (red X) and the simulations
+fitted to it (green dot) have the same median travel and cell-state distance (0.39) and are compared vertically
+(dotted line): the \emph{{C.\@ elegans}} lineage lies farther from its front (0.005; all 50 simulated lineages are
+closer) and nearer the travel optimum (${u} = 0.24$). Simulated embryos reach the real distance at a cell-state
+distance of 0.63 per division, or at 1.7 times the real travel.
+\textbf{{(D)}} Depth of terminal cells (percentile of distance from the embryo's center). Each dot is a
+cell; boxes show the quartiles and median of the cells drawn. Left: the six major fate classes in one tracked
+\emph{{C.\@ elegans}} embryo. Right: the simulated embryo in A, its cells grouped by clustering their states into six
+groups of the same relative sizes as the classes; rows match by size only. Fate class explains 48--53\% of the
+variance in depth in the three real embryos (chance-corrected); the state clusters explain 3\% in the 50 simulated
+embryos (median; at most 12\%)."""
+
+
 AGREED = {"6": figure6}
-DRAFT = {"1": figure1, "2": figure2, "3": figure3, "4": figure4, "7": figure7, "S2": figure_s2}
+DRAFT = {"1": figure1, "2": figure2, "3": figure3, "4": figure4, "7": figure7, "S2": figure_s2, "S3": figure_s3}
 RELEASED = {"5": figure5, "S1": figure_s1}
 BACKLOG = {"7B-C": backlog_figure7bc, "5": figure5_alternative}

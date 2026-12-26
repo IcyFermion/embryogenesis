@@ -153,6 +153,39 @@ def figure_s2(out, manuscript=False):
                 manuscript=manuscript)
 
 
+def figure_s3_claims(cal):
+    """Numbers the Figure S3 caption states, as it prints them, from the calibration runs."""
+    real, reading = cal.record["real_pooled"], cal.record["reading"]
+    matched = cal.summary[(cal.summary.D_multiple == 1.0) & (cal.summary.ell_label == "state_median")].iloc[0]
+    if matched.share_as_far_as_real != 0:
+        raise ValueError("Figure S3 states that every simulated lineage at the fitted strengths is closer than the real one")
+    if int(matched.n_embryos) != 50 or cal.example["of"] != 50:
+        raise ValueError("Figure S3 states 50 embryos")
+    order = cal.types_record["reading"]
+    if not (order["all_real_above_all_simulated"] and order["all_real_state_clusters_above_all_simulated"]):
+        raise ValueError("Figure S3 states that types are ordered by depth in every real and no simulated embryo")
+    if cal.types_record["n_embryos"] != 50 or len(cal.types) != 6:
+        raise ValueError("Figure S3 states six types in 50 embryos")
+    share = lambda x: f"{100 * x:.0f}"
+    travel = reading["travel_at_real_f"] / cal.record["targets"]["travel_edge_median"]
+    return [f"{real['state_edge_median']:.2f}", f"{real['front_fraction']:.3f}", f"= {real['u_L']:.2f}",
+            f"{reading['edge_cost_at_real_f']:.2f} per division", f"{travel:.1f} times the real travel",
+            f"{share(min(order['real_fate']))}--{share(max(order['real_fate']))}\\%",
+            f"{share(order['pseudo_types']['median'])}\\%", f"at most {share(order['pseudo_types']['max'])}\\%"]
+
+
+def figure_s3(out, manuscript=False):
+    """Supplementary Figure S3 page: the simulated-embryo calibration of the front coordinates (lineage-time model,
+    the authors' choice for the supplement, 2026-12-18); callable alone."""
+    cal = data.simulated_calibration()
+    caption = captions.figure_s3()
+    if missing := [claim for claim in figure_s3_claims(cal) if claim not in caption]:
+        raise ValueError(f"Figure S3 caption no longer states {missing}")
+    a = save(panels.calibration_figure(cal), out, "figS3_simulated_calibration_panels")
+    return page(out, "figS3_simulated_calibration", "Figure S3",
+                f"\\noindent\\includegraphics[width=\\textwidth]{{{a}}}", manuscript=manuscript)
+
+
 def figure7(out, manuscript=False):
     """Figure 7 page (C. briggsae): the terminal front alone (author, 2026-11-10). Its C. elegans counterparts,
     lineage similarity along the front (B) and the partial forest by layer (C), are the backlog page that
@@ -207,7 +240,7 @@ def figure_order(name):
 def build(out: Path, manuscript=False):
     """Revised layout, numbering of 2026-11-10: 1 schematics, 2 terminal front, 3 lineage similarity, 4 subtrees,
     5 cell types, 6 full tree by layer, 7 C. briggsae front; S1 terminal assignments in four tracking geometries,
-    S2 the cell-state features; Table 1; backlog: C. briggsae 7B-C."""
+    S2 the cell-state features, S3 the simulated-embryo calibration (2026-12-18); Table 1; backlog: C. briggsae 7B-C."""
     out.mkdir(parents=True, exist_ok=True)
     panels.configure()
     for name, source in EXTERNAL.items():
@@ -249,6 +282,7 @@ def build(out: Path, manuscript=False):
     figures["fig5"], fig5_alternative = figure5(out, t, manuscript=manuscript)
     figures["figS1"] = figure_s1(out, t, manuscript=manuscript)
     figures["figS2"] = figure_s2(out, manuscript=manuscript)
+    figures["figS3"] = figure_s3(out, manuscript=manuscript)
     figures["fig6"] = figure6(out, manuscript=manuscript)
     figures["fig7"], backlog = figure7(out, manuscript=manuscript)
 

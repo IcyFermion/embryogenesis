@@ -99,8 +99,10 @@ def _place_label(ax, text, anchor, points, color, *, fontsize=8, weight="normal"
 
 
 def front_panel(ax, front, natural, clouds, full_random, *, lineage_label, inset=True, direct_labels=True,
-                draws=1000, marker_scale=1., label_positions=None):
+                draws=1000, marker_scale=1., label_positions=None, natural_mark=None):
     """Pareto front (black), natural lineage (red X), cousin clouds with direct labels, full-random inset.
+
+    ``natural_mark``: scatter style replacing the red X, for a lineage that is not a real one.
 
     ``front``: (x, y) in endpoint coordinates; ``clouds``: {family: (x, y)}; ``full_random``: (x, y).
     """
@@ -114,7 +116,8 @@ def front_panel(ax, front, natural, clouds, full_random, *, lineage_label, inset
     order = np.argsort(fx)
     ax.plot(fx[order], fy[order], color=FRONT_COLOR, lw=1.4, zorder=3)
     ax.scatter(fx, fy, s=6 * marker_scale, color=FRONT_COLOR, edgecolors="none", zorder=3)
-    ax.scatter(*natural, marker="X", s=80 * marker_scale, color=LINEAGE_RED, edgecolor="white", lw=.6, zorder=8)
+    mark = natural_mark or dict(marker="X", color=LINEAGE_RED, edgecolor="white", lw=.6)
+    ax.scatter(*natural, s=80 * marker_scale, zorder=8, **mark)
     xs = np.concatenate([p[:, 0] for p in points] + [[natural[0]]])
     ys = np.concatenate([p[:, 1] for p in points] + [[natural[1]]])
     pad_x, pad_y = .05 * np.ptp(xs), .05 * np.ptp(ys)
@@ -982,4 +985,150 @@ def tracking_figure(projections, references, *, size=(7.4, 7.)):
         ax.set_xlabel(AXIS[0], fontsize=8)
         ax.set_ylabel(AXIS[1], fontsize=8)
         ax.tick_params(labelsize=7)
+    return fig
+
+
+CALIBRATION_FLOOR = 1e-5  # front fractions below this (embryos on their front) are drawn at the floor
+CALIBRATION_LEVELS = ("0", "0.5", "1", "2", "4")  # multiples of the fitted diffusivity D*
+# Figure S3 marks: red X only for real data, green dot for the simulated embryos at the fitted strengths.
+SIMULATED_MARK = dict(marker="o", color=palette.TRAVEL_LEVEL["1"], edgecolor="white", lw=.8)
+REAL_MARK = dict(marker="X", color=LINEAGE_RED, edgecolor="white", lw=1.)
+STATE_STEP_LABEL = "Cell-state distance to mother\n(median per division)"
+
+
+def _calibration_lines(ax, summary, column, *, band, floor=None):
+    """One line per travel level over the per-division state distance; the real-travel line carries a 5-95% band."""
+    handles = []
+    for level in CALIBRATION_LEVELS:
+        rows = summary[np.isclose(summary.D_multiple, float(level))].sort_values("state_edge_median_p50")
+        x = rows.state_edge_median_p50.to_numpy()
+        y = rows[column].to_numpy()
+        if floor is not None:
+            y = np.maximum(y, floor)
+        real = level == "1"
+        color = palette.TRAVEL_LEVEL[level]
+        if real and band:
+            low, high = rows[f"{band}_p5"].to_numpy(), rows[f"{band}_p95"].to_numpy()
+            if floor is not None:
+                low, high = np.maximum(low, floor), np.maximum(high, floor)
+            ax.fill_between(x, low, high, color=color, alpha=.16, lw=0, zorder=1)
+        line, = ax.plot(x, y, color=color, lw=1.8 if real else 1., zorder=4 if real else 3, label=f"{rows.travel_edge_median_p50.iloc[0]:.1f} µm"
+                        + (" (fitted)" if real else ""))
+        handles.append(line)
+    return handles
+
+
+def _calibration_matched(ax, summary, column, real_x, real_y):
+    """The real lineage (X) against the simulations fitted to the same travel and cell-state distance (large dot).
+
+    Both sit at the same per-division state distance, so they are joined vertically: the difference to read is in y.
+    The legend below the panels names both marks."""
+    fitted = summary[(summary.D_multiple == 1.0) & (summary.ell_label == "state_median")].iloc[0]
+    np.testing.assert_allclose(fitted.state_edge_median_p50, real_x, atol=.02)  # the fit's target
+    y = fitted[column]
+    ax.plot([real_x, real_x], [y, real_y], color=LINEAGE_RED, lw=1.1, ls=(0, (1.5, 1.2)), zorder=5)
+    ax.scatter(real_x, y, s=44, zorder=8, **SIMULATED_MARK)
+    ax.scatter(real_x, real_y, s=125, zorder=9, **REAL_MARK)
+
+
+def _depth_panel(fig, grid, cal):
+    """Figure S3D: depth of every terminal cell by type, real fate classes against size-matched pseudo-types.
+
+    One embryo per side. The boxes summarize exactly the dots drawn (quartiles and median); the comparison across
+    embryos is the variance explained by type, which the caption states (author, 2026-12-26)."""
+    order = np.argsort(cal.types.real_mean.to_numpy(), kind="stable")  # innermost class at the bottom
+    row_of = {int(k): row for row, k in enumerate(order)}
+    jitter = np.random.default_rng(0)
+    axes = [fig.add_subplot(grid[0, 0])]
+    axes.append(fig.add_subplot(grid[0, 1]))
+    real_cells = cal.real_cells[cal.real_cells.embryo == 1]
+    sources = ((axes[0], real_cells, LINEAGE_RED, "Real embryo: fate classes"),
+               (axes[1], cal.simulated_cells, SIMULATED_MARK["color"], "Simulated embryo: clusters of cell states"))
+    for ax, cells, color, title in sources:
+        rows = cells.type.map(row_of).to_numpy(float)
+        ax.axvline(.5, color=palette.NEUTRAL["reference"], lw=.7, ls=(0, (3, 2)), zorder=1)
+        ax.boxplot([cells.depth[cells.type == k] for k in order], positions=range(len(order)), orientation="horizontal",
+                   widths=.62, showfliers=False, showcaps=False, whis=0, manage_ticks=False, patch_artist=True, zorder=2,
+                   boxprops=dict(facecolor=matplotlib.colors.to_rgba(color, .16), edgecolor=color, lw=1),
+                   whiskerprops=dict(lw=0), medianprops=dict(color=color, lw=2.4, solid_capstyle="butt"))
+        ax.scatter(cells.depth, rows + jitter.uniform(-.24, .24, len(cells)), s=5, color=color, alpha=.45,
+                   edgecolors="none", zorder=3)
+        ax.set_xlim(-.02, 1.02)
+        ax.set_ylim(-.6, len(order) - .4)
+        ax.set_xticks([0, .5, 1], ["0\ncenter", "0.5", "1\nsurface"])
+        ax.set_xlabel("Depth in the embryo (percentile)", fontsize=7.5, labelpad=-1)
+        ax.set_title(title, loc="left", fontsize=8, pad=5)
+        ax.tick_params(labelsize=6.8)
+    names = [cal.types.type.iloc[k].replace("_", " ").capitalize() for k in order]
+    axes[0].set_yticks(range(len(order)), names)
+    axes[1].set_yticks(range(len(order)), [f"Cluster {k + 1}" for k in order])  # numbered by size, 1 the largest
+    _panel_letter(axes[0], "D", x=-.42, y=1.04)
+
+
+def calibration_figure(cal, *, size=(7.4, 5.75)):
+    """Figure S3: simulated embryos (lineage-time model) lie near their fronts but have no ordered cell types.
+
+    A: the representative simulated embryo (lower-median front fraction at the fitted strengths) on its front, with
+    its cousin-shuffle clouds, as Figure 2A shows the real lineage. B: the lineage's distance to its front relative
+    to the full-random shuffle (mean of 50 embryos) against the per-division cell-state distance, one line per
+    travel level; the real-travel line carries the 5-95% range. C: position u on the front (median of 50).
+    The real C. elegans lineage (red X) sits at its measured per-division state distance, joined vertically to the
+    simulations fitted to the same travel and state distances (large dot). D: depth of terminal cells by type.
+    """
+    real = cal.record["real_pooled"]
+    example = cal.example["metrics"]
+    fig = plt.figure(figsize=size)
+    grid = fig.add_gridspec(1, 3, width_ratios=(1.12, 1, 1), wspace=.62, left=.075, right=.965, top=.948, bottom=.641)
+
+    ax = fig.add_subplot(grid[0, 0])
+    clouds = {f: (cal.clouds[cal.clouds.family == f].D1.to_numpy(), cal.clouds[cal.clouds.family == f].D2.to_numpy())
+              for f in CLOUD_LABELS}
+    full = cal.clouds[cal.clouds.family == "full_random"]
+    front_panel(ax, (cal.front.D1.to_numpy(), cal.front.D2.to_numpy()), (example["natural_D1"], example["natural_D2"]),
+                clouds, (full.D1.to_numpy(), full.D2.to_numpy()), lineage_label="Simulated lineage", inset=False,
+                direct_labels=False, marker_scale=.7, natural_mark=SIMULATED_MARK)
+    ax.set_xlabel(AXIS[0], fontsize=7.5)
+    ax.set_ylabel(AXIS[1], fontsize=7.5)
+    ax.tick_params(labelsize=6.8)
+    ax.set_title("A simulated embryo", loc="left", fontsize=8, pad=5)
+    _panel_letter(ax, "A", x=-.3, y=1.04)
+
+    ax = fig.add_subplot(grid[0, 1])
+    handles = _calibration_lines(ax, cal.summary, "front_fraction_mean", band="front_fraction", floor=CALIBRATION_FLOOR)
+    _calibration_matched(ax, cal.summary, "front_fraction_mean", real["state_edge_median"], real["front_fraction"])
+    ax.set_yscale("log")
+    ax.set_ylim(CALIBRATION_FLOOR / 1.6, .4)
+    ticks = [1e-5, 1e-4, 1e-3, 1e-2, 1e-1]
+    ax.set_yticks(ticks, ["$\\leq\\!10^{-5}$", "$10^{-4}$", "$10^{-3}$", "$10^{-2}$", "$10^{-1}$"])
+    ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    ax.set_ylabel(f"${nt.symbol('natural_front_distance')}$ relative to the\nfull-random shuffle", fontsize=7.5)
+    ax.set_title("Distance to the front", loc="left", fontsize=8, pad=5)
+    _panel_letter(ax, "B", x=-.36, y=1.04)
+
+    ax2 = fig.add_subplot(grid[0, 2])
+    _calibration_lines(ax2, cal.summary, "u_L_p50", band="u_L")
+    _calibration_matched(ax2, cal.summary, "u_L_p50", real["state_edge_median"], real["u_L"])
+    ax2.set_ylim(-.03, 1.03)
+    ax2.set_ylabel(f"Position ${nt.symbol('canonical_position')}$ on the front", fontsize=7.5)
+    ax2.set_title("Position on the front", loc="left", fontsize=8, pad=5)
+    _panel_letter(ax2, "C", x=-.3, y=1.04)
+    for a in (ax, ax2):
+        a.set_xlabel(STATE_STEP_LABEL, fontsize=7.5)
+        a.set_xlim(0, 1.15)
+        a.tick_params(labelsize=6.8)
+    dot = lambda color, label: Line2D([], [], marker="o", ls="", color=color, markersize=4.5, label=label)
+    simulated = lambda label: Line2D([], [], marker="o", ls="", color=SIMULATED_MARK["color"], markersize=6.5,
+                                     markeredgecolor="white", label=label)
+    common = dict(fontsize=6.8, frameon=False, borderaxespad=0)
+    fig.legend(handles=[simulated("Simulated lineage"), Line2D([], [], color=FRONT_COLOR, lw=1.4, label="Pareto front"),
+                        *(dot(palette.NULL[f], CLOUD_LABELS[f]) for f in CLOUD_LABELS)],
+               loc="upper left", bbox_to_anchor=(.07, .561), ncol=1, handlelength=1.4, labelspacing=.3, **common)
+    fig.legend(handles=[Line2D([], [], marker="X", ls="", color=LINEAGE_RED, markersize=9, markeredgecolor="white",
+                               label="Real lineage"),
+                        simulated("Simulated lineages, same travel and cell-state distance")],
+               loc="upper center", bbox_to_anchor=(.69, .535), ncol=2, handlelength=1.2, columnspacing=2, **common)
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.69, .498), ncol=5, handlelength=1.6,
+               columnspacing=1.1, title="Simulated embryos, by travel per division (median)", title_fontsize=6.8,
+               **common)
+    _depth_panel(fig, fig.add_gridspec(1, 2, wspace=.2, left=.165, right=.965, top=.36, bottom=.085), cal)
     return fig

@@ -216,3 +216,6 @@ expression_embedding/results
 temp.md
 task.md
 __marimo__/
+
+# talk decks: nested git repo, like paper/
+talks/
