@@ -289,13 +289,12 @@ fitted to it (green dot) have the same median travel and cell-state distance (0.
 (dotted line): the \emph{{C.\@ elegans}} lineage lies farther from its front (0.005; all 50 simulated lineages are
 closer) and nearer the travel optimum (${u} = 0.24$). Simulated embryos reach the real distance at a cell-state
 distance of 0.63 per division, or at 1.7 times the real travel.
-\textbf{{(D)}} Depth of terminal cells (percentile of distance from the embryo's center). Left: the six major fate
-classes of \emph{{C.\@ elegans}}; small dots, cells of one tracked embryo; X and bar, mean and range of the class
-means in three embryos. Right: the simulated cells grouped by clustering their states into six groups of the same
-relative sizes; small dots, cells of the embryo in A; large dot and bar, median and 5--95\% range of the group means
-in 50 embryos. Rows match by size only. Fate class explains 48--53\% of the variance in depth in the real embryos
-(chance-corrected);
-the simulated groups explain 3\% (median; at most 12\%)."""
+\textbf{{(D)}} Depth of terminal cells (percentile of distance from the embryo's center). Each dot is a
+cell; boxes show the quartiles and median of the cells drawn. Left: the six major fate classes in one tracked
+\emph{{C.\@ elegans}} embryo. Right: the simulated embryo in A, its cells grouped by clustering their states into six
+groups of the same relative sizes as the classes; rows match by size only. Fate class explains 48--53\% of the
+variance in depth in the three real embryos (chance-corrected); the state clusters explain 3\% in the 50 simulated
+embryos (median; at most 12\%)."""
 
 
 AGREED = {"6": figure6}

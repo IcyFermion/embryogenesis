@@ -1032,26 +1032,27 @@ def _calibration_matched(ax, summary, column, real_x, real_y):
 
 
 def _depth_panel(fig, grid, cal):
-    """Figure S3D: depth of every terminal cell by type, real fate classes against size-matched pseudo-types."""
+    """Figure S3D: depth of every terminal cell by type, real fate classes against size-matched pseudo-types.
+
+    One embryo per side. The boxes summarize exactly the dots drawn (quartiles and median); the comparison across
+    embryos is the variance explained by type, which the caption states (author, 2026-12-26)."""
     order = np.argsort(cal.types.real_mean.to_numpy(), kind="stable")  # innermost class at the bottom
     row_of = {int(k): row for row, k in enumerate(order)}
     jitter = np.random.default_rng(0)
     axes = [fig.add_subplot(grid[0, 0])]
-    axes.append(fig.add_subplot(grid[0, 1], sharey=axes[0]))
+    axes.append(fig.add_subplot(grid[0, 1]))
     real_cells = cal.real_cells[cal.real_cells.embryo == 1]
-    sources = ((axes[0], real_cells, REAL_MARK, 85, ("real_mean", "real_low", "real_high"), "Real embryo: fate classes"),
-               (axes[1], cal.simulated_cells, SIMULATED_MARK, 48, ("simulated_p50", "simulated_p5", "simulated_p95"),
-                "Simulated embryo: clusters of cell states"))
-    for ax, cells, mark, size, (mid, low, high), title in sources:
+    sources = ((axes[0], real_cells, LINEAGE_RED, "Real embryo: fate classes"),
+               (axes[1], cal.simulated_cells, SIMULATED_MARK["color"], "Simulated embryo: clusters of cell states"))
+    for ax, cells, color, title in sources:
         rows = cells.type.map(row_of).to_numpy(float)
-        ax.scatter(cells.depth, rows + jitter.uniform(-.27, .27, len(cells)), s=5, color=mark["color"], alpha=.3,
-                   edgecolors="none", zorder=2)
         ax.axvline(.5, color=palette.NEUTRAL["reference"], lw=.7, ls=(0, (3, 2)), zorder=1)
-        for k, row in row_of.items():
-            t = cal.types.iloc[k]
-            ax.plot([t[low], t[high]], [row, row], color="white", lw=4.2, solid_capstyle="round", zorder=5)
-            ax.plot([t[low], t[high]], [row, row], color=mark["color"], lw=2.2, solid_capstyle="round", zorder=6)
-            ax.scatter(t[mid], row, s=size, zorder=8, **mark)
+        ax.boxplot([cells.depth[cells.type == k] for k in order], positions=range(len(order)), orientation="horizontal",
+                   widths=.62, showfliers=False, showcaps=False, whis=0, manage_ticks=False, patch_artist=True, zorder=2,
+                   boxprops=dict(facecolor=matplotlib.colors.to_rgba(color, .16), edgecolor=color, lw=1),
+                   whiskerprops=dict(lw=0), medianprops=dict(color=color, lw=2.4, solid_capstyle="butt"))
+        ax.scatter(cells.depth, rows + jitter.uniform(-.24, .24, len(cells)), s=5, color=color, alpha=.45,
+                   edgecolors="none", zorder=3)
         ax.set_xlim(-.02, 1.02)
         ax.set_ylim(-.6, len(order) - .4)
         ax.set_xticks([0, .5, 1], ["0\ncenter", "0.5", "1\nsurface"])
@@ -1060,7 +1061,7 @@ def _depth_panel(fig, grid, cal):
         ax.tick_params(labelsize=6.8)
     names = [cal.types.type.iloc[k].replace("_", " ").capitalize() for k in order]
     axes[0].set_yticks(range(len(order)), names)
-    axes[1].tick_params(axis="y", labelleft=False)
+    axes[1].set_yticks(range(len(order)), [f"Cluster {k + 1}" for k in order])  # numbered by size, 1 the largest
     _panel_letter(axes[0], "D", x=-.42, y=1.04)
 
 
@@ -1129,5 +1130,5 @@ def calibration_figure(cal, *, size=(7.4, 5.75)):
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.69, .498), ncol=5, handlelength=1.6,
                columnspacing=1.1, title="Simulated embryos, by travel per division (median)", title_fontsize=6.8,
                **common)
-    _depth_panel(fig, fig.add_gridspec(1, 2, wspace=.16, left=.165, right=.965, top=.36, bottom=.085), cal)
+    _depth_panel(fig, fig.add_gridspec(1, 2, wspace=.2, left=.165, right=.965, top=.36, bottom=.085), cal)
     return fig
